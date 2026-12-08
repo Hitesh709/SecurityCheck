@@ -101,6 +101,14 @@ _ROWS = [
     ("OPS-098", "Log retention disabled or set to zero", "operations_and_monitoring", "medium", "Flag zero or disabled log-retention settings."),
     ("OPS-099", "Monitoring or metrics explicitly disabled", "operations_and_monitoring", "low", "Flag explicit configuration disabling monitoring, telemetry, or metrics."),
     ("OPS-100", "Verbose error or stack-trace exposure enabled", "operations_and_monitoring", "high", "Flag explicit settings that expose verbose errors or stack traces."),
+    ("EMAIL-101", "Mail exchanger record present", "email_and_dns", "medium", "Check supplied DNS output for MX records."),
+    ("EMAIL-102", "SPF record present", "email_and_dns", "high", "Check supplied DNS output for an SPF TXT record."),
+    ("EMAIL-103", "Multiple SPF records", "email_and_dns", "high", "Flag multiple SPF records that can cause SPF PermError."),
+    ("EMAIL-104", "Permissive SPF all mechanism", "email_and_dns", "high", "Flag SPF +all or ?all mechanisms."),
+    ("EMAIL-105", "DMARC record present", "email_and_dns", "high", "Check supplied DNS output for a DMARC policy record."),
+    ("EMAIL-106", "DMARC monitoring-only policy", "email_and_dns", "medium", "Flag DMARC p=none for policy-hardening review."),
+    ("EMAIL-107", "DKIM selector record present", "email_and_dns", "high", "Check supplied DNS output for at least one DKIM selector TXT record."),
+    ("EMAIL-108", "Email authentication result failures", "email_and_dns", "high", "Inspect supplied Authentication-Results headers for SPF, DKIM, or DMARC failures."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -115,6 +123,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "mobile_static" if category == "mobile"
                 else "privacy_static" if check_id.startswith("PRIV-")
                 else "operations_static" if check_id.startswith("OPS-")
+                else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "passive"
             ),
             implemented=True,
