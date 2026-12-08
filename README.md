@@ -17,7 +17,11 @@ Authentication checks inspect only Set-Cookie attributes returned by the submitt
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Source-code analysis\n\n`POST /api/v1/source-analysis` accepts source text up to 200,000 characters and runs eight regex-only checks (CODE-053–CODE-060). It never executes, imports, stores, or forwards submitted code. Findings report line numbers rather than matched source text. This is a narrow heuristic review: it can miss vulnerabilities and produce false positives, and it does not replace a language-aware SAST tool, dependency review, or human code review.\n\n## Dependency manifest analysis
+## Source-code analysis
+
+`POST /api/v1/source-analysis` accepts source text up to 200,000 characters and runs eight regex-only checks (CODE-053–CODE-060). It never executes, imports, stores, or forwards submitted code. Findings report line numbers rather than matched source text. This is a narrow heuristic review: it can miss vulnerabilities and produce false positives, and it does not replace a language-aware SAST tool, dependency review, or human code review.
+
+## Dependency manifest analysis
 
 `POST /api/v1/dependency-analysis` accepts `requirements.txt`, `requirements-dev.txt`, `.requirements`, or `package.json` content up to 200,000 characters. It runs eight static checks for unpinned/open-ended Python requirements, direct-source and editable dependencies, insecure package indexes, wildcard npm versions, npm lifecycle scripts, and remote npm dependencies. It does not install, resolve, download, or execute packages. It is not a CVE/vulnerability database scan and does not verify package provenance or lockfile integrity.
 
@@ -73,7 +77,15 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | CACHE-049 | Shared caching of cookie-setting responses |
 | CACHE-050 | Cache policy on cookie-setting responses |
 | DB-051 | Database technology response header disclosure |
-| DB-052 | Database engine error disclosure |\n| CODE-053 | Possible hard-coded credential |\n| CODE-054 | TLS certificate verification disabled |\n| CODE-055 | Dynamic code execution primitive |\n| CODE-056 | Shell command execution pattern |\n| CODE-057 | Potentially unsafe deserialization |\n| CODE-058 | Potential SQL string interpolation |\n| CODE-059 | Weak cryptographic hash primitive |\n| CODE-060 | Debug mode enabled in source |
+| DB-052 | Database engine error disclosure |
+| CODE-053 | Possible hard-coded credential |
+| CODE-054 | TLS certificate verification disabled |
+| CODE-055 | Dynamic code execution primitive |
+| CODE-056 | Shell command execution pattern |
+| CODE-057 | Potentially unsafe deserialization |
+| CODE-058 | Potential SQL string interpolation |
+| CODE-059 | Weak cryptographic hash primitive |
+| CODE-060 | Debug mode enabled in source |
 | DEP-061 | Unpinned Python dependency |
 | DEP-062 | Open-ended Python version constraint |
 | DEP-063 | Direct URL or VCS dependency |
