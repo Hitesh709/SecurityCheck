@@ -25,7 +25,11 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 `POST /api/v1/dependency-analysis` accepts `requirements.txt`, `requirements-dev.txt`, `.requirements`, or `package.json` content up to 200,000 characters. It runs eight static checks for unpinned/open-ended Python requirements, direct-source and editable dependencies, insecure package indexes, wildcard npm versions, npm lifecycle scripts, and remote npm dependencies. It does not install, resolve, download, or execute packages. It is not a CVE/vulnerability database scan and does not verify package provenance or lockfile integrity.
 
-## Current passive web, API, form, upload, database, cache, source, and dependency checks
+## Cloud and infrastructure configuration analysis
+
+`POST /api/v1/cloud-analysis` accepts Dockerfiles, Terraform `.tf` files, and Kubernetes `.yaml`/`.yml` content up to 200,000 characters. It checks common container privilege, image-tag, build-secret, public-ingress, and Kubernetes security-context patterns. It does not parse every configuration construct, contact cloud providers, deploy resources, or prove the effective permissions of an environment.
+
+## Current passive web, API, form, upload, database, cache, source, dependency, and cloud checks
 
 | ID | Check |
 |---|---|
@@ -93,7 +97,7 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | DEP-065 | Insecure HTTP package index |
 | DEP-066 | Wildcard or latest npm dependency |
 | DEP-067 | npm lifecycle script present |
-| DEP-068 | Direct-source npm dependency |
+| DEP-068 | Direct-source npm dependency |\n| CLOUD-069 | Privileged container enabled |\n| CLOUD-070 | Container may run as root |\n| CLOUD-071 | Mutable latest container image tag |\n| CLOUD-072 | Possible secret in container build configuration |\n| CLOUD-073 | World-accessible cloud ingress rule |\n| CLOUD-074 | Privileged Kubernetes container security context |\n| CLOUD-075 | Kubernetes hostPath volume |\n| CLOUD-076 | Kubernetes workload may run as root |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
