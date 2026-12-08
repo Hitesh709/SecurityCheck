@@ -10,6 +10,7 @@ from app.catalogue import catalogue_summary, get_catalogue
 from app.code_checks import analyze_source
 from app.cloud_checks import analyze_cloud_config
 from app.dependency_checks import analyze_manifest
+from app.mobile_checks import analyze_mobile_config
 from app.models import (
     Assessment,
     AssessmentCreate,
@@ -17,6 +18,7 @@ from app.models import (
     AssetCreate,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
+    MobileAnalysisRequest,
     SourceAnalysisRequest,
 )
 from app.scanner import run_passive_checks, validate_public_target
