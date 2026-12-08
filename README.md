@@ -7,15 +7,15 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 25 executable passive web checks listed by `GET /api/v1/catalogue`.
+- 33 executable passive web and API checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.\n\nThe 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
+Authentication checks in this phase inspect only Set-Cookie attributes returned by the submitted endpoint; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.\n\nThe 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Current passive web checks
+## Current passive web and API checks
 
 | ID | Check |
 |---|---|
@@ -43,7 +43,7 @@ API checks are passive heuristics based on the single submitted endpoint respons
 | API-025 | Sensitive exposed response headers |
 | API-026 | Public caching of JSON API responses |
 | API-027 | Stack trace leakage in error response |
-| API-028 | Debug detail leakage in error response |
+| API-028 | Debug detail leakage in error response |\n| AUTH-029 | Secure cookie attribute |\n| AUTH-030 | HttpOnly on session cookies |\n| AUTH-031 | SameSite on session cookies |\n| AUTH-032 | SameSite=None requires Secure |\n| AUTH-033 | __Host- cookie prefix rules |\n| AUTH-034 | __Secure- cookie prefix rule |\n| AUTH-035 | Duplicate cookie names |\n| AUTH-036 | Session establishment cache policy |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
