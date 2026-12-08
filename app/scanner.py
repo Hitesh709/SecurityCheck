@@ -689,9 +689,13 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         try:
             context = ssl.create_default_context()
             def verify_certificate():
-                with socket.create_connection((parsed.hostname, parsed.port or 443), timeout=TIMEOUT) as raw:
-                    with context.wrap_socket(raw, server_hostname=parsed.hostname):
-                        return True
+                with (
+                    socket.create_connection(
+                        (parsed.hostname, parsed.port or 443), timeout=TIMEOUT
+                    ) as raw,
+                    context.wrap_socket(raw, server_hostname=parsed.hostname),
+                ):
+                    return True
             await asyncio.to_thread(verify_certificate)
             results.append(_result("WEB-018", "pass", "high",
                                    "TLS handshake and certificate chain validation succeeded."))
