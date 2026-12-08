@@ -80,7 +80,7 @@ def analyze_manifest(filename: str, content: str) -> list[CheckResult]:
             deps = package.get(section, {})
             if not isinstance(deps, dict):
                 continue
-            for dep_name, version in deps.items():
+            for version in deps.values():
                 if not isinstance(version, str):
                     continue
                 if version.strip().lower() in {"*", "latest"}:
