@@ -77,6 +77,14 @@ _ROWS = [
     ("CLOUD-074", "Privileged Kubernetes container security context", "cloud_and_infrastructure", "high", "Flag privileged: true in Kubernetes YAML."),
     ("CLOUD-075", "Kubernetes hostPath volume", "cloud_and_infrastructure", "high", "Flag hostPath volume declarations in Kubernetes YAML."),
     ("CLOUD-076", "Kubernetes workload may run as root", "cloud_and_infrastructure", "medium", "Flag runAsNonRoot: false or runAsUser: 0 in Kubernetes YAML."),
+    ("MOB-077", "Android debugging enabled", "mobile", "high", "Flag android:debuggable=true in the application manifest."),
+    ("MOB-078", "Android application backup enabled", "mobile", "medium", "Flag android:allowBackup=true for contextual backup-exposure review."),
+    ("MOB-079", "Android cleartext traffic allowed", "mobile", "high", "Flag android:usesCleartextTraffic=true."),
+    ("MOB-080", "Exported Android component lacks permission", "mobile", "high", "Flag explicitly exported Android components without an application permission."),
+    ("MOB-081", "iOS App Transport Security broadly disabled", "mobile", "high", "Flag NSAllowsArbitraryLoads=true in Info.plist."),
+    ("MOB-082", "iOS web content permits arbitrary loads", "mobile", "medium", "Flag NSAllowsArbitraryLoadsInWebContent=true."),
+    ("MOB-083", "iOS domain exception permits insecure HTTP", "mobile", "medium", "Flag ATS exception domains allowing insecure HTTP loads."),
+    ("MOB-084", "iOS document sharing enabled", "mobile", "medium", "Flag document sharing or in-place document access for contextual review."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -88,6 +96,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 "static" if category == "source_code"
                 else "dependency" if category == "dependencies_and_supply_chain"
                 else "cloud_static" if category == "cloud_and_infrastructure"
+                else "mobile_static" if category == "mobile"
                 else "passive"
             ),
             implemented=True,
