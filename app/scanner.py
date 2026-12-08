@@ -52,6 +52,79 @@ def _is_session_cookie(cookie: dict[str, str | bool]) -> bool:
     return any(hint in name for hint in _SESSION_COOKIE_HINTS)
 
 
+def _database_cache_checks(
+    status_code: int,
+    headers: dict[str, str],
+    has_set_cookie: bool,
+    body: str,
+) -> list[CheckResult]:
+    """Inspect database disclosure and cache directives without probing a database."""
+    cache_control = headers.get("cache-control", "").lower()
+    shared_cache = "public" in cache_control or "s-maxage" in cache_control
+    cookie_cache_risk = has_set_cookie and shared_cache
+    cookie_cache_unprotected = has_set_cookie and not any(
+        directive in cache_control for directive in ("no-store", "private")
+    )
+
+    database_headers = sorted(
+        name for name in headers
+        if name.startswith(("x-database", "x-db-", "x-sql-"))
+    )
+    database_markers = (
+        "ora-009", "ora-010", "ora-017", "mysql_", "mysqli_",
+        "postgresql error", "pg_query(", "sqlite3.operationalerror",
+        "sqlite error", "mongodb\\\\driver\\\\exception",
+        "sql syntax error", "invalid object name",
+    )
+    body_sample = body[:200_000].lower()
+    database_error = status_code >= 400 and any(
+        marker in body_sample for marker in database_markers
+    )
+
+    return [
+        _result(
+            "CACHE-049", "fail" if cookie_cache_risk else
+            ("pass" if has_set_cookie and cache_control else "not_applicable"),
+            "high",
+            "Response sets a cookie and advertises shared/public caching."
+            if cookie_cache_risk else
+            ("Response sets a cookie without a shared-cache directive."
+             if has_set_cookie else "No Set-Cookie header was observed."),
+            "Do not allow shared caches to store responses that set cookies; use private or no-store."
+            if cookie_cache_risk else "",
+        ),
+        _result(
+            "CACHE-050", "fail" if cookie_cache_unprotected else
+            ("pass" if has_set_cookie else "not_applicable"),
+            "medium",
+            "Response sets a cookie without Cache-Control: private or no-store."
+            if cookie_cache_unprotected else
+            ("Cookie-setting response declares private/no-store."
+             if has_set_cookie else "No Set-Cookie header was observed."),
+            "Use Cache-Control: no-store for responses that set authentication or user-specific cookies."
+            if cookie_cache_unprotected else "",
+        ),
+        _result(
+            "DB-051", "fail" if database_headers else "pass",
+            "low",
+            f"Database-related response headers: {', '.join(database_headers) or 'none detected'}.",
+            "Remove database product/version details from externally visible response headers."
+            if database_headers else "",
+        ),
+        _result(
+            "DB-052", "fail" if database_error else
+            ("pass" if status_code >= 400 else "not_applicable"),
+            "high",
+            "Error response contains a recognizable database-engine error signature."
+            if database_error else
+            ("Limited database-engine error signatures not detected in the error response."
+             if status_code >= 400 else "No error response was returned; database-error disclosure is not assessed."),
+            "Return generic client errors and keep database diagnostics in protected server logs."
+            if database_error else "",
+        ),
+    ]
+
+
 def _authorization_surface_checks(status_code: int, headers: dict[str, str]) -> list[CheckResult]:
     """Report passive authorization-related response indicators, not access-control proof."""
     results: list[CheckResult] = []
@@ -378,6 +451,12 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
     else:
         results.extend(_inspect_password_forms("", url))
         results.extend(_inspect_file_forms("", url))
+
+    # Database/cache checks inspect this response only; no database connection is attempted.
+    results.extend(_database_cache_checks(
+        response.status_code, headers, bool(response.headers.get_list("set-cookie")),
+        response.text[:200_000],
+    ))
 
     # Authorization surface checks are indicators from this response, not access-control proof.
     results.extend(_authorization_surface_checks(response.status_code, headers))
