@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import asyncio
+from http.cookies import SimpleCookie
 import ipaddress
 import socket
 import ssl
@@ -19,6 +20,35 @@ HEADERS = {
     "WEB-007": ("referrer-policy", "low", "Set a privacy-preserving Referrer-Policy."),
     "WEB-008": ("permissions-policy", "low", "Set Permissions-Policy for unused browser features."),
 }
+
+
+_SESSION_COOKIE_HINTS = ("session", "sess", "sid", "auth", "token", "jwt")
+
+
+def _parse_set_cookies(raw_headers: list[str]) -> list[dict[str, str | bool]]:
+    """Parse cookie attributes without retaining or returning cookie values."""
+    parsed: list[dict[str, str | bool]] = []
+    for raw_header in raw_headers:
+        cookie = SimpleCookie()
+        try:
+            cookie.load(raw_header)
+        except (TypeError, ValueError):
+            continue
+        for name, morsel in cookie.items():
+            parsed.append({
+                "name": name,
+                "secure": bool(morsel["secure"]),
+                "httponly": bool(morsel["httponly"]),
+                "samesite": morsel["samesite"].lower(),
+                "path": morsel["path"],
+                "domain": morsel["domain"],
+            })
+    return parsed
+
+
+def _is_session_cookie(cookie: dict[str, str | bool]) -> bool:
+    name = str(cookie["name"]).lower()
+    return any(hint in name for hint in _SESSION_COOKIE_HINTS)
 
 
 def validate_public_target(url: str) -> str:
@@ -236,6 +266,94 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         "Disable debug mode in deployed environments and return generic error responses."
         if debug_leak else "",
     ))
+
+    # Cookie checks inspect only Set-Cookie attributes from the submitted endpoint.
+    # Cookie values are deliberately discarded and never included in evidence.
+    raw_cookies = response.headers.get_list("set-cookie")
+    cookies = _parse_set_cookies(raw_cookies)
+    session_cookies = [cookie for cookie in cookies if _is_session_cookie(cookie)]
+
+    if cookies:
+        insecure_cookies = [str(cookie["name"]) for cookie in cookies if not cookie["secure"]]
+        results.append(_result(
+            "AUTH-029", "fail" if insecure_cookies and parsed.scheme == "https" else "pass",
+            "high", f"Cookies missing Secure: {', '.join(insecure_cookies) or 'none'}.",
+            "Set Secure on cookies served over HTTPS." if insecure_cookies and parsed.scheme == "https" else "",
+        ))
+
+        non_httponly = [str(cookie["name"]) for cookie in session_cookies if not cookie["httponly"]]
+        results.append(_result(
+            "AUTH-030", "fail" if non_httponly else ("pass" if session_cookies else "not_applicable"),
+            "high", f"Session-like cookies missing HttpOnly: {', '.join(non_httponly) or 'none'}.",
+            "Set HttpOnly on session and authentication cookies unless script access is explicitly required."
+            if non_httponly else "",
+        ))
+
+        missing_samesite = [str(cookie["name"]) for cookie in session_cookies if not cookie["samesite"]]
+        results.append(_result(
+            "AUTH-031", "fail" if missing_samesite else ("pass" if session_cookies else "not_applicable"),
+            "medium", f"Session-like cookies missing SameSite: {', '.join(missing_samesite) or 'none'}.",
+            "Set an intentional SameSite policy (usually Lax or Strict) for session cookies."
+            if missing_samesite else "",
+        ))
+
+        invalid_none = [str(cookie["name"]) for cookie in cookies
+                        if cookie["samesite"] == "none" and not cookie["secure"]]
+        results.append(_result(
+            "AUTH-032", "fail" if invalid_none else "pass", "high",
+            f"SameSite=None cookies missing Secure: {', '.join(invalid_none) or 'none'}.",
+            "Cookies with SameSite=None must also set Secure." if invalid_none else "",
+        ))
+
+        host_prefix_violations = [str(cookie["name"]) for cookie in cookies
+                                  if str(cookie["name"]).startswith("__Host-")
+                                  and (not cookie["secure"] or cookie["path"] != "/" or cookie["domain"])]
+        results.append(_result(
+            "AUTH-033", "fail" if host_prefix_violations else "pass", "high",
+            f"__Host- prefix rule violations: {', '.join(host_prefix_violations) or 'none'}.",
+            "__Host- cookies require Secure, Path=/, and no Domain attribute."
+            if host_prefix_violations else "",
+        ))
+
+        secure_prefix_violations = [str(cookie["name"]) for cookie in cookies
+                                    if str(cookie["name"]).startswith("__Secure-") and not cookie["secure"]]
+        results.append(_result(
+            "AUTH-034", "fail" if secure_prefix_violations else "pass", "high",
+            f"__Secure- prefix rule violations: {', '.join(secure_prefix_violations) or 'none'}.",
+            "Cookies using the __Secure- prefix must set Secure." if secure_prefix_violations else "",
+        ))
+
+        cookie_names = [str(cookie["name"]) for cookie in cookies]
+        duplicate_names = sorted({name for name in cookie_names if cookie_names.count(name) > 1})
+        results.append(_result(
+            "AUTH-035", "fail" if duplicate_names else "pass", "medium",
+            f"Duplicate Set-Cookie names: {', '.join(duplicate_names) or 'none'}.",
+            "Avoid issuing duplicate cookie names with potentially conflicting attributes."
+            if duplicate_names else "",
+        ))
+
+        session_cache_risk = bool(session_cookies) and not any(
+            directive in cache_control for directive in ("no-store", "private")
+        )
+        results.append(_result(
+            "AUTH-036", "fail" if session_cache_risk else "pass", "medium",
+            "Session-like cookie was set without a private/no-store Cache-Control directive."
+            if session_cache_risk else "Session-like cookie cache directive is present, or no session-like cookie was set.",
+            "Use Cache-Control: no-store on responses that establish or refresh authenticated sessions."
+            if session_cache_risk else "",
+        ))
+    else:
+        for check_id, severity, description in (
+            ("AUTH-029", "high", "No Set-Cookie headers were observed."),
+            ("AUTH-030", "high", "No Set-Cookie headers were observed."),
+            ("AUTH-031", "medium", "No Set-Cookie headers were observed."),
+            ("AUTH-032", "high", "No Set-Cookie headers were observed."),
+            ("AUTH-033", "high", "No Set-Cookie headers were observed."),
+            ("AUTH-034", "high", "No Set-Cookie headers were observed."),
+            ("AUTH-035", "medium", "No Set-Cookie headers were observed."),
+            ("AUTH-036", "medium", "No Set-Cookie headers were observed."),
+        ):
+            results.append(_result(check_id, "not_applicable", severity, description))
 
     results.append(_result(
         "WEB-015", "pass" if parsed.scheme == "https" else "fail", "high",
