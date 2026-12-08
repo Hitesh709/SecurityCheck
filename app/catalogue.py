@@ -125,6 +125,14 @@ _ROWS = [
     ("API-122", "OpenAPI server uses plain HTTP", "api_contract_security", "high", "Flag server URLs using plain HTTP rather than HTTPS."),
     ("API-123", "Sensitive-looking operation path has no security requirement", "api_contract_security", "high", "Flag sensitive-looking operation paths without an effective security requirement."),
     ("API-124", "Security requirement references an undefined scheme", "api_contract_security", "high", "Flag security requirement names absent from components.securitySchemes."),
+    ("AUTH-125", "JWT accepts the none algorithm", "authentication", "critical", "Flag explicitly configured unsigned JWT algorithm."),
+    ("AUTH-126", "JWT expiration validation disabled or omitted", "authentication", "high", "Flag disabled expiration validation or JWT verification snippets with no visible expiry marker."),
+    ("AUTH-127", "JWT issuer or audience validation disabled", "authentication", "medium", "Flag disabled issuer or audience validation."),
+    ("AUTH-128", "Possible hard-coded JWT signing secret", "authentication", "critical", "Flag literal JWT signing-secret assignments in supplied source/config text."),
+    ("AUTH-129", "Weak or plaintext password hashing pattern", "authentication", "critical", "Flag password-related MD5 or SHA-1 hashing patterns."),
+    ("AUTH-130", "Session cookie security flags appear disabled", "authentication", "high", "Flag disabled Secure, HttpOnly, or SameSite session-cookie settings."),
+    ("AUTH-131", "Session identifier regeneration appears disabled", "authentication", "high", "Flag explicit disabled session-rotation or fixation-protection settings."),
+    ("AUTH-132", "Session lifetime or idle timeout appears disabled", "authentication", "medium", "Flag explicitly disabled or zero session lifetime/idle timeout settings."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -141,6 +149,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "operations_static" if check_id.startswith("OPS-")
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
+                else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
                 else "openapi_static" if check_id.startswith("API-") and int(check_id.split("-")[1]) >= 117
                 else "passive"
             ),
@@ -161,7 +170,7 @@ def catalogue_summary() -> dict:
             "file_handling": 60, "database_and_cache": 80, "source_code": 70,
             "dependencies_and_supply_chain": 80, "cloud_and_infrastructure": 140,
             "mobile": 80, "privacy": 60, "operations_and_monitoring": 90,
-            "email_and_dns": 40,
+            "email_and_dns": 40, "authentication_config": 80,
         },
         "note": "Only checks with executable scanner logic are counted as implemented. Remaining catalogue entries are roadmap work.",
     }
