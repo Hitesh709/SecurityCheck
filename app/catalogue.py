@@ -9,7 +9,7 @@ _ROWS = [
     ("WEB-006", "MIME sniffing protection header", "headers", "low", "Inspect X-Content-Type-Options."),
     ("WEB-007", "Referrer policy header", "privacy", "low", "Inspect Referrer-Policy."),
     ("WEB-008", "Permissions policy header", "headers", "low", "Inspect Permissions-Policy."),
-    ("WEB-009", "Content security policy baseline", "headers", "medium", "Check presence of a CSP policy."),
+    ("WEB-009", "Unsafe content security policy directives", "headers", "medium", "Flag basic unsafe CSP source expressions such as unsafe-inline, unsafe-eval, or wildcard sources."),
     ("WEB-010", "Clickjacking protection header", "headers", "medium", "Check X-Frame-Options or CSP frame-ancestors."),
     ("WEB-011", "Server technology disclosure", "information_disclosure", "low", "Inspect Server and X-Powered-By."),
     ("WEB-012", "Response content type present", "headers", "low", "Check response Content-Type."),
