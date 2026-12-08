@@ -68,7 +68,7 @@ def _ios_checks(content: str) -> dict[str, bool]:
     except (plistlib.InvalidFileException, ExpatError, ValueError, TypeError) as exc:
         raise ValueError("Info.plist must contain a valid XML or binary property list.") from exc
     if not isinstance(value, dict):
-        raise ValueError("Info.plist root must be a dictionary.")
+        raise TypeError("Info.plist root must be a dictionary.")
 
     ats = value.get("NSAppTransportSecurity", {})
     if not isinstance(ats, dict):
