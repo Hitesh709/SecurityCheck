@@ -49,6 +49,10 @@ _ROWS = [
     ("FILE-046", "File upload form multipart encoding", "file_handling", "medium", "Check that file-input forms declare enctype=multipart/form-data."),
     ("FILE-047", "Insecure file upload destination", "file_handling", "high", "Flag file-input forms on HTTPS pages that submit to a non-HTTPS destination."),
     ("FILE-048", "Cross-origin file upload destination", "file_handling", "medium", "Flag file-input forms that submit to a different host for explicit review."),
+    ("CACHE-049", "Shared caching of cookie-setting responses", "database_and_cache", "high", "Flag Set-Cookie responses that advertise public or shared caching."),
+    ("CACHE-050", "Cache policy on cookie-setting responses", "database_and_cache", "medium", "Check that responses setting cookies declare private or no-store caching."),
+    ("DB-051", "Database technology response header disclosure", "database_and_cache", "low", "Flag database-related response headers that may disclose product or version details."),
+    ("DB-052", "Database engine error disclosure", "database_and_cache", "high", "Inspect HTTP error bodies for a limited set of database-engine error signatures."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
