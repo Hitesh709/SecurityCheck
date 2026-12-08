@@ -42,6 +42,9 @@ _ROWS = [
     ("AUTHZ-039", "Public caching of denial responses", "authorization", "medium", "Flag public Cache-Control on HTTP 401/403 responses."),
     ("AUTHZ-040", "Public cache variation for auth context", "authorization", "medium", "Flag public caching of responses advertising authentication context without Vary: Authorization/Cookie."),
     ("AUTHZ-041", "Risky advertised HTTP methods", "authorization", "medium", "Flag TRACE or CONNECT in the Allow response header."),
+    ("INP-042", "Password form using GET", "input_validation", "high", "Flag password forms that use GET or omit the method (HTML defaults to GET)."),
+    ("INP-043", "Password form insecure destination", "input_validation", "high", "Flag password forms on HTTPS pages that submit to a non-HTTPS destination."),
+    ("INP-044", "Cross-origin password form destination", "input_validation", "medium", "Flag password forms that submit to a different host for explicit review."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
