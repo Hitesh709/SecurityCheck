@@ -36,7 +36,7 @@ def analyze_ci_cd_workflow(filename: str, content: str) -> list[CheckResult]:
     if len(content) > MAX_WORKFLOW_CHARS:
         raise ValueError(f"Workflow exceeds the {MAX_WORKFLOW_CHARS}-character analysis limit.")
     name = PurePath(filename).name.lower()
-    if not (name.endswith((".yml", ".yaml")) and (".github/workflows/" in filename.replace("\\", "/").lower())):
+    if not (name.endswith((".yml", ".yaml")) and (".github/workflows/" in filename.replace("\", "/").lower())):
         raise ValueError("Supported input is a YAML file under .github/workflows/.")
 
     matches: dict[str, list[int]] = {key: [] for key in _RULES}
@@ -47,28 +47,28 @@ def analyze_ci_cd_workflow(filename: str, content: str) -> list[CheckResult]:
     for number, line in enumerate(lines, start=1):
         stripped = line.strip()
         indent = len(line) - len(line.lstrip())
-        if re.match(r"^run\\s*:", stripped):
+        if re.match(r"^(?:-\s*)?run\s*:", stripped):
             in_run = True
             run_indent = indent
         elif stripped and not stripped.startswith("#") and indent <= run_indent:
             in_run = False
 
-        action = re.search(r"\\buses\\s*:\\s*[^\\s#]+@([^\\s#]+)", line)
+        action = re.search(r"\buses\s*:\s*[^\s#]+@([^\s#]+)", line)
         if action and not re.fullmatch(r"[0-9a-fA-F]{40}", action.group(1)):
             matches["CICD-109"].append(number)
-        if re.search(r"(?i)^\\s*permissions\\s*:\\s*write-all\\s*(?:#.*)?$", line):
+        if re.search(r"(?i)^\s*permissions\s*:\s*write-all\s*(?:#.*)?$", line):
             matches["CICD-110"].append(number)
-        if re.search(r"(?i)^\\s*pull_request_target\\s*:", line):
+        if re.search(r"(?i)^\s*pull_request_target\s*:", line):
             matches["CICD-111"].append(number)
-        if re.search(r"(?i)^\\s* persist-credentials\\s*:\\s*true\\b|^\\s*persist-credentials\\s*:\\s*true\\b", line):
+        if re.search(r"(?i)^\s* persist-credentials\s*:\s*true\b|^\s*persist-credentials\s*:\s*true\b", line):
             matches["CICD-112"].append(number)
-        if in_run and re.search(r"\\$\\{\\{\\s*secrets\\.", line, re.I):
+        if in_run and re.search(r"\$\{\{\s*secrets\.", line, re.I):
             matches["CICD-113"].append(number)
-        if in_run and re.search(r"\\$\\{\\{\\s*github\\.event\\.(?:issue\\.(?:title|body)|comment\\.body|pull_request\\.(?:title|body))", line, re.I):
+        if in_run and re.search(r"\$\{\{\s*github\.event\.(?:issue\.(?:title|body)|comment\.body|pull_request\.(?:title|body))", line, re.I):
             matches["CICD-114"].append(number)
-        if re.search(r"(?i)runs-on\\s*:\\s*.*self-hosted", line):
+        if re.search(r"(?i)runs-on\s*:\s*.*self-hosted", line):
             matches["CICD-115"].append(number)
-        if in_run and re.search(r"(?i)\\b(?:echo|printf)\\b.*(?:\\$\\{\\{\\s*secrets\\.|\\$[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY))", line):
+        if in_run and re.search(r"(?i)\b(?:echo|printf)\b.*(?:\$\{\{\s*secrets\.|\$[A-Z0-9_]*(?:TOKEN|SECRET|PASSWORD|KEY))", line):
             matches["CICD-116"].append(number)
 
     results: list[CheckResult] = []
