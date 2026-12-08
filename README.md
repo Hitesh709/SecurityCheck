@@ -1,70 +1,69 @@
 # SecurityCheck
 
-SecurityCheck is an authorization-first application security assessment platform. It helps owners and explicitly authorized testers assess web applications, APIs, source repositories, and deployment configurations, then produces transparent findings and a reproducible security score.
+SecurityCheck is an authorization-first application security assessment platform for owners and explicitly authorized testers. It currently provides a small passive web baseline scanner and a transparent score/coverage report.
 
-> **Safety boundary:** Only assess assets you own or have explicit written permission to test. Active testing is allowlisted, rate-limited, logged, and restricted to approved targets. No stealth, persistence, credential theft, destructive testing, or denial-of-service features.
+> **Use only on assets you own or are explicitly authorized to assess.** The initial scanner makes a bounded HTTP GET to the submitted URL and a request to the standard `/.well-known/security.txt` path. It does not crawl, fuzz, brute-force, exploit, or follow redirects. Safe active scanning is disabled.
 
-## Product goals
+## Current implementation
 
-- Build a catalogue of 1,000+ distinct, traceable security checks across web, API, code, cloud/configuration, dependency, and operational security.
-- Provide evidence-backed findings with severity, confidence, affected asset, reproduction guidance, and remediation.
-- Calculate a transparent score from completed checks and risk-weighted findings. Never interpret untested checks as passes.
-- Support safe passive checks by default and separately gated, low-impact active checks.
-- Export reports and track security posture over time.
+- FastAPI backend with asset registration and explicit authorization-reference matching.
+- 15 executable passive web checks listed by `GET /api/v1/catalogue`.
+- Evidence, severity, remediation, confidence, and result status for each check.
+- Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
+- SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
+- GitHub Actions CI runs Ruff and pytest.
 
-## Initial stack
+The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-- Backend: Python 3.12+, FastAPI, Pydantic
-- Persistence: SQLite for local development; PostgreSQL for production
-- Frontend: React + TypeScript (planned)
-- Worker: isolated scanner jobs with strict timeouts and resource limits
-- Tests: pytest
+## Current passive web checks
 
-## Repository structure
+| ID | Check |
+|---|---|
+| WEB-002 | Content-Security-Policy header presence |
+| WEB-005 | Strict-Transport-Security header |
+| WEB-006 | X-Content-Type-Options header |
+| WEB-007 | Referrer-Policy header |
+| WEB-008 | Permissions-Policy header |
+| WEB-009 | Basic unsafe CSP source expressions |
+| WEB-010 | Clickjacking frame protection |
+| WEB-011 | Server technology header disclosure |
+| WEB-012 | Response Content-Type presence |
+| WEB-013 | Cache-Control private/no-store hint |
+| WEB-014 | Wildcard CORS with credentials |
+| WEB-015 | HTTPS scheme |
+| WEB-016 | Redirect observed without following it |
+| WEB-017 | Standard security.txt presence |
+| WEB-018 | TLS certificate chain validation |
 
-```
-.
-├── README.md
-├── pyproject.toml
-├── .gitignore
-├── .env.example
-├── app/
-│   ├── __init__.py
-│   ├── main.py
-│   ├── models.py
-│   ├── scoring.py
-│   ├── catalogue.py
-│   └── scanner.py
-└── tests/
-    ├── test_api.py
-    └── test_scoring.py
-```
+Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
 ## Run locally
 
 ```bash
 python -m venv .venv
-source .venv/bin/activate  # Windows: .venv\Scripts\activate
+source .venv/bin/activate  # Windows: .venv\\Scripts\\activate
 pip install -e ".[dev]"
 uvicorn app.main:app --reload
 ```
 
-Open `/docs` for the API and `/health` for a health check.
+Open `http://127.0.0.1:8000/docs` for API documentation and `/health` for health status.
 
-## Assessment lifecycle
+## API flow
 
-1. Register an asset and verify control or record authorization.
-2. Normalize scope: exact hostnames, schemes, ports, path prefixes, and exclusions.
-3. Select passive checks or explicitly approved safe active checks.
-4. Execute checks in an isolated, resource-limited worker.
-5. Store per-check outcomes and evidence.
-6. Calculate score using only applicable, completed checks; show coverage and unknowns.
-7. Generate a report with prioritized fixes and rescan history.
+1. Register an asset with `POST /api/v1/assets`, confirming authorization and providing an authorization reference.
+2. Start a passive assessment with `POST /api/v1/assessments` using the same asset ID and authorization reference.
+3. Retrieve assessment details from `GET /api/v1/assessments/{assessment_id}`.
+4. Retrieve the score and findings from `GET /api/v1/assessments/{assessment_id}/report`.
 
-## Score model
+## Roadmap
 
-The score is an estimate of assessed security posture, not a certification or guarantee. Findings carry risk weights. The dashboard must display coverage, untested checks, exclusions, and score methodology beside the score. A result with insufficient coverage is marked **incomplete**, not presented as a definitive grade.
+1. Harden network egress and DNS pinning to close DNS-rebinding/SSRF gaps.
+2. Add deterministic scanner unit tests with mocked HTTP/TLS responses.
+3. Add more passive web checks and API configuration checks.
+4. Add authenticated, user-approved repository and dependency analysis.
+5. Add isolated workers, persistent storage, accounts, frontend, report exports, and audit trails.
+6. Expand the catalogue incrementally toward 1,400 distinct, tested checks.
 
-## Development status
+## Limitations
 
-This repository currently contains the first API and catalogue foundation. The 1,000-check catalogue is a staged product goal; checks are only counted as implemented when they have executable logic and tests. See `/api/v1/catalogue` for current catalogue size.
+This is an early development build, not a penetration-testing suite, certification, or guarantee of security. It has no production authentication, durable database, job queue, frontend, or production-grade egress controls yet. Do not expose it publicly or use it for sensitive production assessments until those controls are implemented and independently reviewed.
