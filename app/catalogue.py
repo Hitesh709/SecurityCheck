@@ -29,6 +29,14 @@ _ROWS = [
     ("API-026", "Public caching of JSON API responses", "api", "medium", "Flag public Cache-Control on JSON-like responses for sensitivity review."),
     ("API-027", "Stack trace leakage in error response", "api", "high", "Inspect error bodies for a small set of stack-trace and internal-path markers."),
     ("API-028", "Debug detail leakage in error response", "api", "high", "Inspect error bodies for common debug-page and verbose database-error markers."),
+    ("AUTH-029", "Secure cookie attribute", "authentication", "high", "Check Secure on cookies set over HTTPS."),
+    ("AUTH-030", "HttpOnly on session cookies", "authentication", "high", "Check HttpOnly on session-like cookies."),
+    ("AUTH-031", "SameSite on session cookies", "authentication", "medium", "Check SameSite on session-like cookies."),
+    ("AUTH-032", "SameSite=None requires Secure", "authentication", "high", "Check Secure when SameSite=None is used."),
+    ("AUTH-033", "__Host- cookie prefix rules", "authentication", "high", "Check Secure, Path=/, and absence of Domain for __Host- cookies."),
+    ("AUTH-034", "__Secure- cookie prefix rule", "authentication", "high", "Check Secure on cookies using the __Secure- prefix."),
+    ("AUTH-035", "Duplicate cookie names", "authentication", "medium", "Flag duplicate Set-Cookie names that may cause ambiguous handling."),
+    ("AUTH-036", "Session establishment cache policy", "authentication", "medium", "Check private/no-store cache directives when a session-like cookie is set."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
