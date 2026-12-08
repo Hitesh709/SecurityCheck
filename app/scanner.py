@@ -121,11 +121,14 @@ class _FormParser(HTMLParser):
     def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
         values = {key.lower(): value or "" for key, value in attrs}
         if tag.lower() == "form":
-            self._current = {"attrs": values, "password_fields": 0}
+            self._current = {"attrs": values, "password_fields": 0, "file_fields": 0}
             self.forms.append(self._current)
         elif tag.lower() == "input" and self._current is not None:
-            if values.get("type", "").lower() == "password":
+            input_type = values.get("type", "").lower()
+            if input_type == "password":
                 self._current["password_fields"] = int(self._current["password_fields"]) + 1
+            elif input_type == "file":
+                self._current["file_fields"] = int(self._current["file_fields"]) + 1
 
     def handle_endtag(self, tag: str) -> None:
         if tag.lower() == "form":
@@ -186,6 +189,77 @@ def _inspect_password_forms(html: str, page_url: str) -> list[CheckResult]:
         if external_actions else "",
     ))
     return results
+
+
+def _inspect_file_forms(html: str, page_url: str) -> list[CheckResult]:
+    """Passively inspect file-upload form metadata; never uploads or reads local files."""
+    parser = _FormParser()
+    parser.feed(html)
+    upload_forms = [
+        form for form in parser.forms if int(form.get("file_fields", 0)) > 0
+    ]
+    check_specs = (
+        ("FILE-045", "high"),
+        ("FILE-046", "medium"),
+        ("FILE-047", "high"),
+        ("FILE-048", "medium"),
+    )
+    if not upload_forms:
+        return [
+            _result(check_id, "not_applicable", severity,
+                    "No HTML form containing a file input was observed.")
+            for check_id, severity in check_specs
+        ]
+
+    non_post = [
+        form for form in upload_forms
+        if str(form["attrs"].get("method", "get")).lower() != "post"
+    ]
+    missing_multipart = [
+        form for form in upload_forms
+        if str(form["attrs"].get("enctype", "application/x-www-form-urlencoded")).lower()
+        != "multipart/form-data"
+    ]
+    page = urlparse(page_url)
+    insecure_actions: list[str] = []
+    external_actions: list[str] = []
+    for form in upload_forms:
+        attrs = form["attrs"]
+        action = urljoin(page_url, str(attrs.get("action", "")).strip() or page_url)
+        target = urlparse(action)
+        if page.scheme == "https" and target.scheme != "https":
+            insecure_actions.append(target.netloc or target.scheme or "relative")
+        if target.netloc and target.netloc.lower() != page.netloc.lower():
+            external_actions.append(target.netloc)
+
+    total = len(upload_forms)
+    return [
+        _result(
+            "FILE-045", "fail" if non_post else "pass", "high",
+            f"File-upload forms not using POST (including HTML's GET default): {len(non_post)} of {total}.",
+            "Use POST for file uploads and enforce authorization and size limits on the server."
+            if non_post else "",
+        ),
+        _result(
+            "FILE-046", "fail" if missing_multipart else "pass", "medium",
+            f"File-upload forms missing enctype=multipart/form-data: {len(missing_multipart)} of {total}.",
+            "Set enctype=multipart/form-data on browser file-upload forms."
+            if missing_multipart else "",
+        ),
+        _result(
+            "FILE-047", "fail" if insecure_actions else "pass", "high",
+            f"File-upload forms on HTTPS pages with non-HTTPS destinations: {len(insecure_actions)}.",
+            "Send uploaded files only to HTTPS endpoints and verify destination ownership."
+            if insecure_actions else "",
+        ),
+        _result(
+            "FILE-048", "fail" if external_actions else "pass", "medium",
+            "File-upload forms submitting to a different host: "
+            f"{', '.join(sorted(set(external_actions))) or 'none'}.",
+            "Review cross-origin upload destinations and confirm they are approved and intended."
+            if external_actions else "",
+        ),
+    ]
 
 
 def validate_public_target(url: str) -> str:
@@ -296,7 +370,14 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         "Use an explicit allowlist of trusted origins; never combine wildcard origin with credentials." if cors_risky else "",
     ))
 
-    # Input handling checks inspect rendered HTML only; no payloads are submitted.\n    if "text/html" in content_type:\n        results.extend(_inspect_password_forms(response.text[:200_000], url))\n    else:\n        results.extend(_inspect_password_forms("", url))\n\n    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
+    # Input and upload checks inspect HTML metadata only; no payloads or files are submitted.
+    if "text/html" in content_type:
+        html_sample = response.text[:200_000]
+        results.extend(_inspect_password_forms(html_sample, url))
+        results.extend(_inspect_file_forms(html_sample, url))
+    else:
+        results.extend(_inspect_password_forms("", url))
+        results.extend(_inspect_file_forms("", url))\n\n    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
     is_json = "application/json" in content_type or "+json" in content_type
     results.append(_result(
         "API-019", "pass" if is_json else "not_applicable", "info",
