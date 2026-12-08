@@ -109,6 +109,14 @@ _ROWS = [
     ("EMAIL-106", "DMARC monitoring-only policy", "email_and_dns", "medium", "Flag DMARC p=none for policy-hardening review."),
     ("EMAIL-107", "DKIM selector record present", "email_and_dns", "high", "Check supplied DNS output for at least one DKIM selector TXT record."),
     ("EMAIL-108", "Email authentication result failures", "email_and_dns", "high", "Inspect supplied Authentication-Results headers for SPF, DKIM, or DMARC failures."),
+    ("CICD-109", "Third-party action not pinned to a commit SHA", "ci_cd_security", "medium", "Flag GitHub Actions references that are not pinned to a full commit SHA."),
+    ("CICD-110", "Workflow grants write-all permissions", "ci_cd_security", "high", "Flag workflow-level write-all permissions."),
+    ("CICD-111", "Privileged pull_request_target trigger", "ci_cd_security", "high", "Flag use of pull_request_target for manual security review."),
+    ("CICD-112", "Checkout action persists credentials", "ci_cd_security", "medium", "Flag persist-credentials: true in workflow checkout configuration."),
+    ("CICD-113", "Secret expression interpolated directly in a run script", "ci_cd_security", "high", "Flag direct GitHub secret expression interpolation inside shell run scripts."),
+    ("CICD-114", "Untrusted pull-request data interpolated in a run script", "ci_cd_security", "high", "Flag common untrusted pull-request event fields interpolated into shell run scripts."),
+    ("CICD-115", "Self-hosted runner used by workflow", "ci_cd_security", "medium", "Flag self-hosted runner usage for isolation review."),
+    ("CICD-116", "Potential secret printed by workflow command", "ci_cd_security", "high", "Flag common echo/printf patterns that may print secrets or credential variables."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -124,6 +132,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "privacy_static" if check_id.startswith("PRIV-")
                 else "operations_static" if check_id.startswith("OPS-")
                 else "email_dns_static" if check_id.startswith("EMAIL-")
+                else "ci_cd_static" if check_id.startswith("CICD-")
                 else "passive"
             ),
             implemented=True,
