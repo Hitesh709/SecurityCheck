@@ -12,7 +12,6 @@ from app.code_checks import analyze_source
 from app.dependency_checks import analyze_manifest
 from app.email_dns_checks import analyze_email_dns
 from app.mobile_checks import analyze_mobile_config
-from app.operations_checks import analyze_operations_config
 from app.models import (
     Assessment,
     AssessmentCreate,
@@ -26,6 +25,7 @@ from app.models import (
     PrivacyAnalysisRequest,
     SourceAnalysisRequest,
 )
+from app.operations_checks import analyze_operations_config
 from app.privacy_checks import analyze_privacy_content
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
