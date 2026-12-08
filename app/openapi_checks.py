@@ -56,7 +56,7 @@ def analyze_openapi_spec(filename: str, content: str) -> list[CheckResult]:
     except (json.JSONDecodeError, yaml.YAMLError) as exc:
         raise ValueError("OpenAPI document is not valid JSON/YAML.") from exc
     if not isinstance(document, dict) or not isinstance(document.get("openapi"), str):
-        raise ValueError("Document must be an OpenAPI 3.x object with an 'openapi' version field.")
+        raise ValueError("Document must be an OpenAPI 3.x object with an 'openapi' version field.")  # noqa: TRY004
 
     components = _mapping(_mapping(document.get("components")).get("securitySchemes"))
     global_security_present = "security" in document
