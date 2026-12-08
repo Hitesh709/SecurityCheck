@@ -100,7 +100,10 @@ async def create_assessment(payload: AssessmentCreate):
 
     try:
         results = await run_passive_checks(str(asset.url))
-        score = calculate_score(results, eligible_checks=len(get_catalogue()))
+        score = calculate_score(
+            results,
+            eligible_checks=sum(check.mode == "passive" for check in get_catalogue()),
+        )
     except ValueError as exc:
         assessment.status = "failed"
         raise HTTPException(400, str(exc)) from exc
@@ -134,7 +137,7 @@ async def assessment_report(assessment_id: str):
         raise HTTPException(404, "Assessment not found.")
     score = calculate_score(
         assessment.results,
-        eligible_checks=len(get_catalogue()),
+        eligible_checks=sum(check.mode == "passive" for check in get_catalogue()),
     )
     return {
         "assessment": assessment,
