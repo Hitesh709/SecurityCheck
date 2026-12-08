@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive web, API, authentication, authorization-surface, HTML form, file-upload, database-disclosure, and cache-configuration checks listed by `GET /api/v1/catalogue`.
+- 49 executable passive web/API checks plus 8 bounded static source-code checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -17,7 +17,7 @@ Authentication checks inspect only Set-Cookie attributes returned by the submitt
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Current passive web, API, form, upload, database, and cache checks
+## Source-code analysis\n\n`POST /api/v1/source-analysis` accepts source text up to 200,000 characters and runs eight regex-only checks (CODE-053–CODE-060). It never executes, imports, stores, or forwards submitted code. Findings report line numbers rather than matched source text. This is a narrow heuristic review: it can miss vulnerabilities and produce false positives, and it does not replace a language-aware SAST tool, dependency review, or human code review.\n\n## Current passive web, API, form, upload, database, cache, and source checks
 
 | ID | Check |
 |---|---|
@@ -69,7 +69,7 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | CACHE-049 | Shared caching of cookie-setting responses |
 | CACHE-050 | Cache policy on cookie-setting responses |
 | DB-051 | Database technology response header disclosure |
-| DB-052 | Database engine error disclosure |
+| DB-052 | Database engine error disclosure |\n| CODE-053 | Possible hard-coded credential |\n| CODE-054 | TLS certificate verification disabled |\n| CODE-055 | Dynamic code execution primitive |\n| CODE-056 | Shell command execution pattern |\n| CODE-057 | Potentially unsafe deserialization |\n| CODE-058 | Potential SQL string interpolation |\n| CODE-059 | Weak cryptographic hash primitive |\n| CODE-060 | Debug mode enabled in source |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
