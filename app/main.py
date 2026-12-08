@@ -7,7 +7,8 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.catalogue import catalogue_summary, get_catalogue
-from app.models import Assessment, AssessmentCreate, Asset, AssetCreate
+from app.code_checks import analyze_source
+from app.models import Assessment, AssessmentCreate, Asset, AssetCreate, SourceAnalysisRequest
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
 
@@ -40,6 +41,21 @@ async def health():
 @app.get("/api/v1/catalogue")
 async def catalogue():
     return {"summary": catalogue_summary(), "checks": [c.model_dump() for c in get_catalogue()]}
+
+
+@app.post("/api/v1/source-analysis")
+async def source_analysis(payload: SourceAnalysisRequest):
+    """Analyze user-supplied source text using bounded regex heuristics only."""
+    try:
+        results = analyze_source(payload.source)
+    except ValueError as exc:
+        raise HTTPException(413, str(exc)) from exc
+    return {
+        "mode": "static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Heuristic source review only; no code is executed, imported, stored, or sent elsewhere.",
+    }
 
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
