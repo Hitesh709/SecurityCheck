@@ -8,10 +8,11 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.catalogue import catalogue_summary, get_catalogue
 from app.code_checks import analyze_source
+from app.cloud_checks import analyze_cloud_config
 from app.dependency_checks import analyze_manifest
 from app.models import (
     Assessment, AssessmentCreate, Asset, AssetCreate,
-    DependencyAnalysisRequest, SourceAnalysisRequest,
+    CloudAnalysisRequest, DependencyAnalysisRequest, SourceAnalysisRequest,
 )
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
@@ -74,6 +75,21 @@ async def dependency_analysis(payload: DependencyAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Static manifest heuristics only; dependencies are not installed, resolved, downloaded, or executed.",
+    }
+
+
+@app.post("/api/v1/cloud-analysis")
+async def cloud_analysis(payload: CloudAnalysisRequest):
+    """Inspect supported cloud configuration text without deploying or executing it."""
+    try:
+        results = analyze_cloud_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "cloud_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static configuration heuristics only; no cloud APIs are called and no resources are changed.",
     }
 
 
