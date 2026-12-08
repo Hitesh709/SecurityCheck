@@ -19,7 +19,7 @@ def test_openapi_detects_eight_security_issues():
             "queryKey": {"type": "apiKey", "in": "query", "name": "key"},
         }},
         "paths": {
-            "/admin/users": {"get": {"responses": {"200": {"description": "ok"}}}},
+            "/admin/users": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
             "/public/status": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
         },
     }
