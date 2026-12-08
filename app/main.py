@@ -11,8 +11,13 @@ from app.code_checks import analyze_source
 from app.cloud_checks import analyze_cloud_config
 from app.dependency_checks import analyze_manifest
 from app.models import (
-    Assessment, AssessmentCreate, Asset, AssetCreate,
-    CloudAnalysisRequest, DependencyAnalysisRequest, SourceAnalysisRequest,
+    Assessment,
+    AssessmentCreate,
+    Asset,
+    AssetCreate,
+    CloudAnalysisRequest,
+    DependencyAnalysisRequest,
+    SourceAnalysisRequest,
 )
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
