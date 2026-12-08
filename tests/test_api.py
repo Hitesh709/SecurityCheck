@@ -15,7 +15,7 @@ def test_catalogue_reports_actual_implemented_count():
     response = client.get("/api/v1/catalogue")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["summary"]["implemented"] == 15
+    assert payload["summary"]["implemented"] == 25
     assert payload["summary"]["target"] == 1400
     assert all(check["implemented"] for check in payload["checks"])
 
