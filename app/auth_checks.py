@@ -44,8 +44,8 @@ def analyze_auth_config(filename: str, content: str) -> list[CheckResult]:
         stripped = line.strip()
         if not stripped or stripped.startswith(("#", "//", ";")):
             continue
-        lower = line.lower()
-        if re.search(r"""(?i)(?:algorithm|algorithms|alg)s*[:=]s*['"]?none\b""", line):
+
+        if re.search(r"""(?i)(?:algorithm|algorithms|alg)\s*[:=]\s*['"]?none\b""", line):
             hits["AUTH-125"].append(number)
         if re.search(r"(?i)(?:verify_exp|verify_expiration|validate_exp|require_exp)\s*[:=]\s*(?:false|0|off|no)\b", line) or re.search(r"(?i)(?:options\s*=\s*\{[^}]*verify_exp\s*:\s*false)", line):
             hits["AUTH-126"].append(number)
