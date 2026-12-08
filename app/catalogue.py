@@ -117,6 +117,14 @@ _ROWS = [
     ("CICD-114", "Untrusted pull-request data interpolated in a run script", "ci_cd_security", "high", "Flag common untrusted pull-request event fields interpolated into shell run scripts."),
     ("CICD-115", "Self-hosted runner used by workflow", "ci_cd_security", "medium", "Flag self-hosted runner usage for isolation review."),
     ("CICD-116", "Potential secret printed by workflow command", "ci_cd_security", "high", "Flag common echo/printf patterns that may print secrets or credential variables."),
+    ("API-117", "OpenAPI document has no security schemes", "api_contract_security", "high", "Flag missing or empty components.securitySchemes definitions."),
+    ("API-118", "No global API security requirement declared", "api_contract_security", "medium", "Flag OpenAPI documents without a top-level security requirement."),
+    ("API-119", "API operations have no effective security requirement", "api_contract_security", "high", "Flag operations with no inherited or operation-level security requirement."),
+    ("API-120", "HTTP Basic authentication scheme declared", "api_contract_security", "medium", "Flag HTTP Basic security schemes for modern authentication review."),
+    ("API-121", "API key accepted in query parameter", "api_contract_security", "high", "Flag API key schemes configured in query parameters."),
+    ("API-122", "OpenAPI server uses plain HTTP", "api_contract_security", "high", "Flag server URLs using plain HTTP rather than HTTPS."),
+    ("API-123", "Sensitive-looking operation path has no security requirement", "api_contract_security", "high", "Flag sensitive-looking operation paths without an effective security requirement."),
+    ("API-124", "Security requirement references an undefined scheme", "api_contract_security", "high", "Flag security requirement names absent from components.securitySchemes."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -133,6 +141,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "operations_static" if check_id.startswith("OPS-")
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
+                else "openapi_static" if check_id.startswith("API-") and int(check_id.split("-")[1]) >= 117
                 else "passive"
             ),
             implemented=True,
