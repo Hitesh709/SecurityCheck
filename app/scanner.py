@@ -377,7 +377,12 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         results.extend(_inspect_file_forms(html_sample, url))
     else:
         results.extend(_inspect_password_forms("", url))
-        results.extend(_inspect_file_forms("", url))\n\n    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
+        results.extend(_inspect_file_forms("", url))
+
+    # Authorization surface checks are indicators from this response, not access-control proof.
+    results.extend(_authorization_surface_checks(response.status_code, headers))
+
+    # API-focused checks use only the already-fetched response; no endpoint discovery.
     is_json = "application/json" in content_type or "+json" in content_type
     results.append(_result(
         "API-019", "pass" if is_json else "not_applicable", "info",
