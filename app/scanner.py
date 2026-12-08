@@ -1,10 +1,10 @@
 from __future__ import annotations
 
 import asyncio
-from html.parser import HTMLParser
 import ipaddress
 import socket
 import ssl
+from html.parser import HTMLParser
 from http.cookies import CookieError, SimpleCookie
 from urllib.parse import urljoin, urlparse
 
