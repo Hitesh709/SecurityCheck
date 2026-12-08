@@ -69,6 +69,14 @@ _ROWS = [
     ("DEP-066", "Wildcard or latest npm dependency", "dependencies_and_supply_chain", "medium", "Flag npm dependencies using wildcard or latest versions."),
     ("DEP-067", "npm lifecycle script present", "dependencies_and_supply_chain", "medium", "Flag install-time npm lifecycle scripts for manual review."),
     ("DEP-068", "Direct-source npm dependency", "dependencies_and_supply_chain", "high", "Flag npm dependencies sourced from Git or remote URLs."),
+    ("CLOUD-069", "Privileged container enabled", "cloud_and_infrastructure", "high", "Flag privileged mode in Docker build configuration."),
+    ("CLOUD-070", "Container may run as root", "cloud_and_infrastructure", "medium", "Flag Dockerfiles without an explicit USER instruction."),
+    ("CLOUD-071", "Mutable latest container image tag", "cloud_and_infrastructure", "medium", "Flag Docker base images explicitly tagged latest."),
+    ("CLOUD-072", "Possible secret in container build configuration", "cloud_and_infrastructure", "high", "Flag secret-like ARG or ENV declarations in Dockerfiles."),
+    ("CLOUD-073", "World-accessible cloud ingress rule", "cloud_and_infrastructure", "high", "Flag Terraform ingress CIDRs open to all IPv4 or IPv6 sources."),
+    ("CLOUD-074", "Privileged Kubernetes container security context", "cloud_and_infrastructure", "high", "Flag privileged: true in Kubernetes YAML."),
+    ("CLOUD-075", "Kubernetes hostPath volume", "cloud_and_infrastructure", "high", "Flag hostPath volume declarations in Kubernetes YAML."),
+    ("CLOUD-076", "Kubernetes workload may run as root", "cloud_and_infrastructure", "medium", "Flag runAsNonRoot: false or runAsUser: 0 in Kubernetes YAML."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -76,7 +84,13 @@ def get_catalogue() -> list[CheckDefinition]:
         CheckDefinition(
             id=check_id, title=title, category=category,
             description=description, severity=Severity(severity),
-            mode=("static" if category == "source_code" else "dependency" if category == "dependencies_and_supply_chain" else "passive"), implemented=True,
+            mode=(
+                "static" if category == "source_code"
+                else "dependency" if category == "dependencies_and_supply_chain"
+                else "cloud_static" if category == "cloud_and_infrastructure"
+                else "passive"
+            ),
+            implemented=True,
             remediation="Review the evidence and apply the recommended secure configuration.",
         )
         for check_id, title, category, severity, description in _ROWS
