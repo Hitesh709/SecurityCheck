@@ -27,10 +27,10 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
         raise ValueError("Input exceeds 200,000 characters.")
 
     lines = dns_records.splitlines()
-    spf = [line for line in lines if re.search(r"(?i)\\bv=spf1\\b", line)]
-    dmarc = [line for line in lines if re.search(r"(?i)\\bv=dmarc1\\b", line)]
-    dkim = [line for line in lines if "_domainkey" in line.lower() and re.search(r"(?i)\\bv=dkim1\\b", line)]
-    mx = [line for line in lines if re.search(r"(?i)\\bIN\\s+MX\\b|^\\s*MX\\s+", line)]
+    spf = [line for line in lines if re.search(r"(?i)\bv=spf1\b", line)]
+    dmarc = [line for line in lines if re.search(r"(?i)\bv=dmarc1\b", line)]
+    dkim = [line for line in lines if "_domainkey" in line.lower() and re.search(r"(?i)\bv=dkim1\b", line)]
+    mx = [line for line in lines if re.search(r"(?i)\bIN\s+MX\b|^\s*MX\s+", line)]
 
     results = [
         _result(
@@ -56,9 +56,9 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
         ),
         _result(
             "EMAIL-104",
-            CheckStatus.FAIL if spf and re.search(r"(?i)(?:^|\\s)[+?]all(?:\\s|$)", " ".join(spf)) else CheckStatus.PASS,
+            CheckStatus.FAIL if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else CheckStatus.PASS,
             Severity.HIGH,
-            "SPF uses a permissive +all or ?all mechanism." if spf and re.search(r"(?i)(?:^|\\s)[+?]all(?:\\s|$)", " ".join(spf)) else "No permissive SPF +all or ?all mechanism detected.",
+            "SPF uses a permissive +all or ?all mechanism." if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else "No permissive SPF +all or ?all mechanism detected.",
             "Use a deliberate restrictive SPF ending such as -all or ~all after validating every legitimate sender.",
         ),
         _result(
@@ -70,9 +70,9 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
         ),
         _result(
             "EMAIL-106",
-            CheckStatus.FAIL if dmarc and re.search(r"(?i)(?:^|[;\\s])p\\s*=\\s*none(?:[;\\s]|$)", " ".join(dmarc)) else CheckStatus.PASS,
+            CheckStatus.FAIL if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else CheckStatus.PASS,
             Severity.MEDIUM,
-            "DMARC policy is p=none (monitoring only)." if dmarc and re.search(r"(?i)(?:^|[;\\s])p\\s*=\\s*none(?:[;\\s]|$)", " ".join(dmarc)) else "No p=none DMARC policy detected.",
+            "DMARC policy is p=none (monitoring only)." if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else "No p=none DMARC policy detected.",
             "After reviewing aggregate reports and aligning legitimate senders, consider moving gradually to quarantine or reject.",
         ),
         _result(
@@ -85,8 +85,8 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
     ]
 
     if email_headers.strip():
-        auth_lines = [line for line in email_headers.splitlines() if re.search(r"(?i)^\\s*Authentication-Results\\s*:", line)]
-        failures = bool(auth_lines and re.search(r"(?i)\\b(?:spf|dkim|dmarc)=\\s*(?:fail|softfail|permerror|temperror|none)\\b", " ".join(auth_lines)))
+        auth_lines = [line for line in email_headers.splitlines() if re.search(r"(?i)^\s*Authentication-Results\s*:", line)]
+        failures = bool(auth_lines and re.search(r"(?i)\b(?:spf|dkim|dmarc)=\s*(?:fail|softfail|permerror|temperror|none)\b", " ".join(auth_lines)))
         results.append(_result(
             "EMAIL-108",
             CheckStatus.FAIL if failures else CheckStatus.PASS if auth_lines else CheckStatus.NOT_APPLICABLE,
