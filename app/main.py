@@ -11,6 +11,7 @@ from app.code_checks import analyze_source
 from app.cloud_checks import analyze_cloud_config
 from app.dependency_checks import analyze_manifest
 from app.mobile_checks import analyze_mobile_config
+from app.privacy_checks import analyze_privacy_content
 from app.models import (
     Assessment,
     AssessmentCreate,
@@ -19,6 +20,7 @@ from app.models import (
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
     MobileAnalysisRequest,
+    PrivacyAnalysisRequest,
     SourceAnalysisRequest,
 )
 from app.scanner import run_passive_checks, validate_public_target
@@ -113,6 +115,21 @@ async def mobile_analysis(payload: MobileAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Manifest-only heuristics; no APK/IPA is unpacked, no app code is executed, and no device or mobile service is contacted.",
+    }
+
+
+@app.post("/api/v1/privacy-analysis")
+async def privacy_analysis(payload: PrivacyAnalysisRequest):
+    """Scan supplied text for common personal-data and token exposure patterns."""
+    try:
+        results = analyze_privacy_content(payload.content)
+    except ValueError as exc:
+        raise HTTPException(413, str(exc)) from exc
+    return {
+        "mode": "privacy_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Heuristic text inspection only; matched values are never included in findings. This is not a compliance or data-discovery audit.",
     }
 
 
