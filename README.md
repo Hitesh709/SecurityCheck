@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks.
+- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks, and 8 email/DNS security checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -41,7 +41,13 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 `POST /api/v1/operations-analysis` accepts supplied configuration or source text up to 200,000 characters and runs eight bounded static heuristics (OPS-093–OPS-100) for debug logging, sensitive values in log statements, request-header logging, disabled audit/security alerting, zero log retention, disabled metrics/monitoring, and verbose error exposure. Findings contain line numbers only, not source lines or matched values. This does not inspect live log streams, verify alert delivery, measure retention enforcement, contact monitoring providers, or establish operational readiness; patterns may be missed or flagged out of context.
 
-## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, privacy, and operations checks
+## Email and DNS security analysis
+
+`POST /api/v1/email-dns-analysis` accepts a domain, user-supplied DNS record output, and optional sanitized email headers (each input is limited to 200,000 characters). It runs eight static checks (EMAIL-101–EMAIL-108) for MX presence, SPF presence and multiplicity, permissive SPF mechanisms, DMARC presence and monitoring-only policy, DKIM selector presence, and SPF/DKIM/DMARC results in supplied `Authentication-Results` headers.
+
+This endpoint does **not** perform DNS lookups, SMTP connections, message delivery, mailbox access, or DNS changes. Results depend on the completeness and freshness of the supplied records and headers. DKIM presence means at least one selector record was supplied; it does not verify the key, selector coverage, or cryptographic signatures. A passing SPF/DMARC policy indicator does not establish alignment or delivery success. Use sanitized message headers and avoid submitting personal data.
+
+## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, privacy, operations, and email/DNS checks
 
 | ID | Check |
 |---|---|
@@ -167,3 +173,17 @@ Open `http://127.0.0.1:8000/docs` for API documentation and `/health` for health
 ## Limitations
 
 This is an early development build, not a penetration-testing suite, certification, or guarantee of security. It has no production authentication, durable database, job queue, frontend, or production-grade egress controls yet. Do not expose it publicly or use it for sensitive production assessments until those controls are implemented and independently reviewed.
+
+
+### Phase 15 email/DNS catalogue entries
+
+| ID | Check |
+|---|---|
+| EMAIL-101 | Mail exchanger record present |
+| EMAIL-102 | SPF record present |
+| EMAIL-103 | Multiple SPF records |
+| EMAIL-104 | Permissive SPF all mechanism |
+| EMAIL-105 | DMARC record present |
+| EMAIL-106 | DMARC monitoring-only policy |
+| EMAIL-107 | DKIM selector record present |
+| EMAIL-108 | Email authentication result failures |
