@@ -8,6 +8,8 @@ from urllib.parse import urlparse
 
 import httpx
 
+from app.models import CheckResult, CheckStatus, Severity
+
 TIMEOUT = 5.0
 USER_AGENT = "SecurityCheck/0.2 (+authorized-security-assessment)"
 HEADERS = {
@@ -17,7 +19,6 @@ HEADERS = {
     "WEB-007": ("referrer-policy", "low", "Set a privacy-preserving Referrer-Policy."),
     "WEB-008": ("permissions-policy", "low", "Set Permissions-Policy for unused browser features."),
 }
-FRAME_HEADERS = ("x-frame-options", "content-security-policy")
 
 
 def validate_public_target(url: str) -> str:
@@ -43,21 +44,20 @@ def validate_public_target(url: str) -> str:
     return host
 
 
-def _result(check_id: str, status: str, severity: str, evidence: str, remediation: str = "") -> dict:
-    return {
-        "check_id": check_id, "status": status, "severity": severity,
-        "evidence": evidence, "remediation": remediation,
-        "confidence": 0.9 if status in {"pass", "fail"} else 0.0,
-    }
+def _result(check_id: str, status: str, severity: str, evidence: str, remediation: str = "") -> CheckResult:
+    return CheckResult(
+        check_id=check_id, status=CheckStatus(status), severity=Severity(severity),
+        evidence=evidence, remediation=remediation,
+        confidence=0.9 if status in {"pass", "fail"} else 0.0,
+    )
 
 
-async def run_passive_checks(url: str) -> list[dict]:
+async def run_passive_checks(url: str) -> list[CheckResult]:
     validate_public_target(url)
     parsed = urlparse(url)
     base = f"{parsed.scheme}://{parsed.netloc}"
-    results: list[dict] = []
+    results: list[CheckResult] = []
 
-    # A single, bounded GET request; redirects are deliberately not followed.
     try:
         async with httpx.AsyncClient(
             timeout=TIMEOUT, follow_redirects=False, verify=True,
@@ -66,8 +66,8 @@ async def run_passive_checks(url: str) -> list[dict]:
             response = await client.get(url)
     except httpx.HTTPError as exc:
         return [_result("WEB-009", "error", "medium",
-                        f"Initial HTTP request failed: {type(exc).__name__}",
-                        "Verify DNS, network access, and TLS configuration.")]
+                         f"Initial HTTP request failed: {type(exc).__name__}",
+                         "Verify DNS, network access, and TLS configuration.")]
 
     headers = {key.lower(): value for key, value in response.headers.items()}
     for check_id, (header, severity, fix) in HEADERS.items():
@@ -99,7 +99,6 @@ async def run_passive_checks(url: str) -> list[dict]:
     ))
 
     content_type = headers.get("content-type", "").lower()
-    html_response = "text/html" in content_type
     results.append(_result(
         "WEB-012", "pass" if content_type else "fail", "low",
         f"Response Content-Type: {content_type or 'missing'}.",
@@ -139,7 +138,6 @@ async def run_passive_checks(url: str) -> list[dict]:
         f"Redirect response observed; destination was not followed: {location or 'Location header missing'}.",
     ))
 
-    # Only a single standard disclosure file is requested. No crawling or path guessing.
     try:
         async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, verify=True,
                                      trust_env=False, headers={"User-Agent": USER_AGENT}) as client:
