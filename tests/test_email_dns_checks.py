@@ -1,7 +1,7 @@
 import pytest
 
-from app.email_dns_checks import analyze_email_dns
 from app.models import CheckStatus
+from app.email_dns_checks import analyze_email_dns
 
 
 DNS = """example.com. 3600 IN MX 10 mail.example.com.
