@@ -98,6 +98,22 @@ async def cloud_analysis(payload: CloudAnalysisRequest):
     }
 
 
+
+@app.post("/api/v1/mobile-analysis")
+async def mobile_analysis(payload: MobileAnalysisRequest):
+    """Inspect Android/iOS manifest text using bounded static checks only."""
+    try:
+        results = analyze_mobile_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "mobile_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Manifest-only heuristics; no APK/IPA is unpacked, no app code is executed, and no device or mobile service is contacted.",
+    }
+
+
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
 async def create_asset(payload: AssetCreate):
     if not payload.authorization_confirmed:
