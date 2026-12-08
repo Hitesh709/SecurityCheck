@@ -85,6 +85,14 @@ _ROWS = [
     ("MOB-082", "iOS web content permits arbitrary loads", "mobile", "medium", "Flag NSAllowsArbitraryLoadsInWebContent=true."),
     ("MOB-083", "iOS domain exception permits insecure HTTP", "mobile", "medium", "Flag ATS exception domains allowing insecure HTTP loads."),
     ("MOB-084", "iOS document sharing enabled", "mobile", "medium", "Flag document sharing or in-place document access for contextual review."),
+    ("PRIV-085", "Email address exposure", "privacy", "medium", "Find email-address patterns in supplied text without returning matched values."),
+    ("PRIV-086", "Phone number exposure", "privacy", "medium", "Find phone-number-like patterns in supplied text without returning matched values."),
+    ("PRIV-087", "Aadhaar-like identifier exposure", "privacy", "high", "Find 12-digit Aadhaar-like identifiers in supplied text without returning matched values."),
+    ("PRIV-088", "PAN-like identifier exposure", "privacy", "high", "Find Indian PAN-like identifiers in supplied text without returning matched values."),
+    ("PRIV-089", "JWT-like token exposure", "privacy", "high", "Find JWT-shaped token strings in supplied text without returning matched values."),
+    ("PRIV-090", "Private key material exposure", "privacy", "critical", "Find PEM private-key boundary markers in supplied text."),
+    ("PRIV-091", "Sensitive personal-data field names", "privacy", "medium", "Find common personal-data field names in supplied text for minimization review."),
+    ("PRIV-092", "Payment-card number exposure", "privacy", "critical", "Find candidate payment-card numbers using length and Luhn validation without returning matched values."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -97,6 +105,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "dependency" if category == "dependencies_and_supply_chain"
                 else "cloud_static" if category == "cloud_and_infrastructure"
                 else "mobile_static" if category == "mobile"
+                else "privacy_static" if category == "privacy"
                 else "passive"
             ),
             implemented=True,
