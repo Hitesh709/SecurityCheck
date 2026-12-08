@@ -47,6 +47,12 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 This endpoint does **not** perform DNS lookups, SMTP connections, message delivery, mailbox access, or DNS changes. Results depend on the completeness and freshness of the supplied records and headers. DKIM presence means at least one selector record was supplied; it does not verify the key, selector coverage, or cryptographic signatures. A passing SPF/DMARC policy indicator does not establish alignment or delivery success. Use sanitized message headers and avoid submitting personal data.
 
+## OpenAPI contract security analysis
+
+`POST /api/v1/openapi-analysis` accepts an OpenAPI 3.x JSON/YAML document up to 200,000 characters. It runs eight static checks (API-117–API-124) for missing security schemes or requirements, operations without effective security, HTTP Basic, query-string API keys, plain-HTTP server URLs, sensitive-looking unsecured paths, and references to undefined security schemes.
+
+The document is parsed with JSON or safe YAML loading. No described API is contacted, credentials are not tested, and no services or settings are changed. Findings are heuristic: a specification may intentionally expose public operations, and path-name matching is only a review hint. This does not validate the full OpenAPI schema, prove runtime enforcement, or replace API authorization testing.
+
 ## CI/CD workflow security analysis
 
 `POST /api/v1/ci-cd-analysis` accepts a supplied YAML file under `.github/workflows/` up to 200,000 characters. It runs eight bounded static checks (CICD-109–CICD-116) for non-SHA-pinned actions, write-all permissions, `pull_request_target`, persisted checkout credentials, secret or untrusted event-data interpolation in run scripts, self-hosted runners, and common secret-printing commands.
