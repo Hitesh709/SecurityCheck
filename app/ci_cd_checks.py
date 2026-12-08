@@ -36,7 +36,7 @@ def analyze_ci_cd_workflow(filename: str, content: str) -> list[CheckResult]:
     if len(content) > MAX_WORKFLOW_CHARS:
         raise ValueError(f"Workflow exceeds the {MAX_WORKFLOW_CHARS}-character analysis limit.")
     name = PurePath(filename).name.lower()
-    if not (name.endswith((".yml", ".yaml")) and (".github/workflows/" in filename.replace("\", "/").lower())):
+    if not (name.endswith((".yml", ".yaml")) and (".github/workflows/" in filename.replace(chr(92), "/").lower())):
         raise ValueError("Supported input is a YAML file under .github/workflows/.")
 
     matches: dict[str, list[int]] = {key: [] for key in _RULES}
