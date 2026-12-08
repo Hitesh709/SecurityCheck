@@ -19,6 +19,16 @@ _ROWS = [
     ("WEB-016", "Redirect response handling", "transport", "low", "Observe redirect without following it."),
     ("WEB-017", "security.txt presence", "disclosure", "info", "Request only the standard security.txt path."),
     ("WEB-018", "TLS certificate validation", "transport", "high", "Validate TLS handshake and certificate chain."),
+    ("API-019", "JSON API response media type", "api", "info", "Identify JSON response media types on the submitted endpoint."),
+    ("API-020", "Null-origin CORS trust", "api", "medium", "Flag Access-Control-Allow-Origin: null."),
+    ("API-021", "Wildcard CORS origin policy", "api", "low", "Flag wildcard CORS origins for contextual review."),
+    ("API-022", "Credentialed CORS configuration", "api", "medium", "Flag credentialed cross-origin access for allowlist review."),
+    ("API-023", "Risky CORS methods", "api", "medium", "Flag TRACE or CONNECT in Access-Control-Allow-Methods."),
+    ("API-024", "Wildcard CORS request headers", "api", "low", "Flag wildcard Access-Control-Allow-Headers."),
+    ("API-025", "Sensitive exposed response headers", "api", "medium", "Flag exposure of authentication and cookie-related response headers."),
+    ("API-026", "Public caching of JSON API responses", "api", "medium", "Flag public Cache-Control on JSON-like responses for sensitivity review."),
+    ("API-027", "Stack trace leakage in error response", "api", "high", "Inspect error bodies for a small set of stack-trace and internal-path markers."),
+    ("API-028", "Debug detail leakage in error response", "api", "high", "Inspect error bodies for common debug-page and verbose database-error markers."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
