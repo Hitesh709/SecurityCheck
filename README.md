@@ -97,7 +97,15 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | DEP-065 | Insecure HTTP package index |
 | DEP-066 | Wildcard or latest npm dependency |
 | DEP-067 | npm lifecycle script present |
-| DEP-068 | Direct-source npm dependency |\n| CLOUD-069 | Privileged container enabled |\n| CLOUD-070 | Container may run as root |\n| CLOUD-071 | Mutable latest container image tag |\n| CLOUD-072 | Possible secret in container build configuration |\n| CLOUD-073 | World-accessible cloud ingress rule |\n| CLOUD-074 | Privileged Kubernetes container security context |\n| CLOUD-075 | Kubernetes hostPath volume |\n| CLOUD-076 | Kubernetes workload may run as root |
+| DEP-068 | Direct-source npm dependency |
+| CLOUD-069 | Privileged container enabled |
+| CLOUD-070 | Container may run as root |
+| CLOUD-071 | Mutable latest container image tag |
+| CLOUD-072 | Possible secret in container build configuration |
+| CLOUD-073 | World-accessible cloud ingress rule |
+| CLOUD-074 | Privileged Kubernetes container security context |
+| CLOUD-075 | Kubernetes hostPath volume |
+| CLOUD-076 | Kubernetes workload may run as root |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
