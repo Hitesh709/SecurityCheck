@@ -28,8 +28,8 @@ from app.models import (
     PrivacyAnalysisRequest,
     SourceAnalysisRequest,
 )
-from app.operations_checks import analyze_operations_config
 from app.openapi_checks import analyze_openapi_spec
+from app.operations_checks import analyze_operations_config
 from app.privacy_checks import analyze_privacy_content
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
