@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import plistlib
 import xml.etree.ElementTree as ET
+from xml.parsers.expat import ExpatError
 from pathlib import PurePath
 from typing import Any
 
@@ -46,9 +47,10 @@ def _android_checks(content: str) -> dict[str, bool]:
     if application is None:
         return {check_id: False for check_id in _RULES if check_id <= "MOB-080"}
 
+    application_permission = application.get(ANDROID_NS + "permission", "").strip()
     exported_without_permission = any(
         component.get(ANDROID_NS + "exported", "").lower() == "true"
-        and not component.get(ANDROID_NS + "permission", "").strip()
+        and not (component.get(ANDROID_NS + "permission", "").strip() or application_permission)
         for component in application
         if component.tag in {"activity", "activity-alias", "service", "receiver", "provider"}
     )
@@ -63,7 +65,7 @@ def _android_checks(content: str) -> dict[str, bool]:
 def _ios_checks(content: str) -> dict[str, bool]:
     try:
         value: Any = plistlib.loads(content.encode("utf-8"))
-    except (plistlib.InvalidFileException, ValueError, TypeError) as exc:
+    except (plistlib.InvalidFileException, ExpatError, ValueError, TypeError) as exc:
         raise ValueError("Info.plist must contain a valid XML or binary property list.") from exc
     if not isinstance(value, dict):
         raise ValueError("Info.plist root must be a dictionary.")
