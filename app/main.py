@@ -1,0 +1,131 @@
+from __future__ import annotations
+
+from datetime import datetime, timezone
+from uuid import uuid4
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+
+from app.catalogue import catalogue_summary, get_catalogue
+from app.models import Asset, AssetCreate, Assessment, AssessmentCreate, CheckResult
+from app.scanner import run_passive_checks, validate_public_target
+from app.scoring import calculate_score
+
+app = FastAPI(
+    title="SecurityCheck API",
+    version="0.1.0",
+    description="Authorization-first application security assessment API.",
+)
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=["http://localhost:5173"],
+    allow_credentials=False,
+    allow_methods=["GET", "POST"],
+    allow_headers=["Content-Type"],
+)
+
+ASSETS: dict[str, Asset] = {}
+ASSESSMENTS: dict[str, Assessment] = {}
+
+
+def now() -> str:
+    return datetime.now(timezone.utc).isoformat()
+
+
+@app.get("/health")
+async def health():
+    return {"status": "ok", "service": "SecurityCheck"}
+
+
+@app.get("/api/v1/catalogue")
+async def catalogue():
+    return {"summary": catalogue_summary(), "checks": [c.model_dump() for c in get_catalogue()]}
+
+
+@app.post("/api/v1/assets", response_model=Asset, status_code=201)
+async def create_asset(payload: AssetCreate):
+    if not payload.authorization_confirmed:
+        raise HTTPException(400, "You must confirm authorization to assess this asset.")
+    try:
+        validate_public_target(str(payload.url))
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    asset = Asset(id=str(uuid4()), created_at=now(), **payload.model_dump())
+    ASSETS[asset.id] = asset
+    return asset
+
+
+@app.get("/api/v1/assets")
+async def list_assets():
+    return list(ASSETS.values())
+
+
+@app.post("/api/v1/assessments", response_model=Assessment, status_code=201)
+async def create_assessment(payload: AssessmentCreate):
+    asset = ASSETS.get(payload.asset_id)
+    if not asset:
+        raise HTTPException(404, "Asset not found.")
+    if not payload.authorization_confirmed:
+        raise HTTPException(400, "Explicit authorization confirmation is required.")
+    if payload.authorization_reference.strip() != asset.authorization_reference.strip():
+        raise HTTPException(403, "Authorization reference does not match the registered asset.")
+    assessment = Assessment(
+        id=str(uuid4()), asset_id=asset.id, status="queued",
+        mode=payload.mode, created_at=now(),
+    )
+    ASSESSMENTS[assessment.id] = assessment
+
+    if payload.mode == "safe_active":
+        assessment.status = "blocked"
+        raise HTTPException(
+            501,
+            "Safe active scanning is not enabled in this initial release. Use passive assessment.",
+        )
+
+    try:
+        results = await run_passive_checks(str(asset.url))
+        score = calculate_score(results, eligible_checks=len(get_catalogue()))
+    except ValueError as exc:
+        assessment.status = "failed"
+        raise HTTPException(400, str(exc)) from exc
+
+    assessment.status = "completed"
+    assessment.completed_at = now()
+    assessment.results = results
+    assessment.score = score.score
+    assessment.coverage_percent = score.coverage_percent
+    assessment.counts = score.counts
+    return assessment
+
+
+@app.get("/api/v1/assessments")
+async def list_assessments():
+    return list(ASSESSMENTS.values())
+
+
+@app.get("/api/v1/assessments/{assessment_id}")
+async def get_assessment(assessment_id: str):
+    assessment = ASSESSMENTS.get(assessment_id)
+    if not assessment:
+        raise HTTPException(404, "Assessment not found.")
+    return assessment
+
+
+@app.get("/api/v1/assessments/{assessment_id}/report")
+async def assessment_report(assessment_id: str):
+    assessment = ASSESSMENTS.get(assessment_id)
+    if not assessment:
+        raise HTTPException(404, "Assessment not found.")
+    score = calculate_score(
+        assessment.results,
+        eligible_checks=len(get_catalogue()),
+    )
+    return {
+        "assessment": assessment,
+        "score": score.model_dump(),
+        "findings": [
+            result.model_dump() for result in assessment.results
+            if result.status in {"fail", "error"}
+        ],
+        "notice": "This automated assessment is not a penetration test, certification, or guarantee of security.",
+    }
