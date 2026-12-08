@@ -1,11 +1,12 @@
 from __future__ import annotations
 
 import asyncio
+from html.parser import HTMLParser
 import ipaddress
 import socket
 import ssl
 from http.cookies import CookieError, SimpleCookie
-from urllib.parse import urlparse
+from urllib.parse import urljoin, urlparse
 
 import httpx
 
@@ -107,6 +108,82 @@ def _authorization_surface_checks(status_code: int, headers: dict[str, str]) -> 
         f"Methods advertised by Allow: {', '.join(sorted(allowed)) or 'not declared' }.",
         "Disable TRACE and CONNECT unless there is a documented, necessary use case."
         if risky else "",
+    ))
+    return results
+
+
+class _FormParser(HTMLParser):
+    def __init__(self) -> None:
+        super().__init__(convert_charrefs=True)
+        self.forms: list[dict[str, object]] = []
+        self._current: dict[str, object] | None = None
+
+    def handle_starttag(self, tag: str, attrs: list[tuple[str, str | None]]) -> None:
+        values = {key.lower(): value or "" for key, value in attrs}
+        if tag.lower() == "form":
+            self._current = {"attrs": values, "password_fields": 0}
+            self.forms.append(self._current)
+        elif tag.lower() == "input" and self._current is not None:
+            if values.get("type", "").lower() == "password":
+                self._current["password_fields"] = int(self._current["password_fields"]) + 1
+
+    def handle_endtag(self, tag: str) -> None:
+        if tag.lower() == "form":
+            self._current = None
+
+
+def _inspect_password_forms(html: str, page_url: str) -> list[CheckResult]:
+    """Passively inspect password form destinations; never submits form data."""
+    parser = _FormParser()
+    parser.feed(html)
+    password_forms = [
+        form for form in parser.forms if int(form["password_fields"]) > 0
+    ]
+    if not password_forms:
+        return [
+            _result(check_id, "not_applicable", severity,
+                    "No HTML form containing a password input was observed.")
+            for check_id, severity in (
+                ("INP-042", "high"), ("INP-043", "high"), ("INP-044", "medium")
+            )
+        ]
+
+    get_forms = [
+        form for form in password_forms
+        if str(form["attrs"].get("method", "get")).lower() == "get"
+    ]
+    results = [
+        _result(
+            "INP-042", "fail" if get_forms else "pass", "high",
+            f"Password forms using GET (including the HTML default): {len(get_forms)} of {len(password_forms)}.",
+            "Submit password credentials using POST over HTTPS; never place credentials in query strings."
+            if get_forms else "",
+        )
+    ]
+
+    insecure_actions: list[str] = []
+    external_actions: list[str] = []
+    page = urlparse(page_url)
+    for form in password_forms:
+        attrs = form["attrs"]
+        action = urljoin(page_url, str(attrs.get("action", "")).strip() or page_url)
+        target = urlparse(action)
+        if page.scheme == "https" and target.scheme != "https":
+            insecure_actions.append(target.netloc or action[:80])
+        if target.netloc and target.netloc.lower() != page.netloc.lower():
+            external_actions.append(target.netloc)
+
+    results.append(_result(
+        "INP-043", "fail" if insecure_actions else "pass", "high",
+        f"Password forms with non-HTTPS destinations on an HTTPS page: {len(insecure_actions)}.",
+        "Send password forms only to HTTPS endpoints; verify redirects and destination ownership."
+        if insecure_actions else "",
+    ))
+    results.append(_result(
+        "INP-044", "fail" if external_actions else "pass", "medium",
+        f"Password forms submitting to a different host: {', '.join(sorted(set(external_actions))) or 'none'}.",
+        "Review every cross-origin password form destination and confirm it is an approved identity provider."
+        if external_actions else "",
     ))
     return results
 
@@ -219,7 +296,7 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         "Use an explicit allowlist of trusted origins; never combine wildcard origin with credentials." if cors_risky else "",
     ))
 
-    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
+    # Input handling checks inspect rendered HTML only; no payloads are submitted.\n    if "text/html" in content_type:\n        results.extend(_inspect_password_forms(response.text[:200_000], url))\n    else:\n        results.extend(_inspect_password_forms("", url))\n\n    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
     is_json = "application/json" in content_type or "+json" in content_type
     results.append(_result(
         "API-019", "pass" if is_json else "not_applicable", "info",
