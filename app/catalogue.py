@@ -93,6 +93,14 @@ _ROWS = [
     ("PRIV-090", "Private key material exposure", "privacy", "critical", "Find PEM private-key boundary markers in supplied text."),
     ("PRIV-091", "Sensitive personal-data field names", "privacy", "medium", "Find common personal-data field names in supplied text for minimization review."),
     ("PRIV-092", "Payment-card number exposure", "privacy", "critical", "Find candidate payment-card numbers using length and Luhn validation without returning matched values."),
+    ("OPS-093", "Debug logging or debug mode enabled", "operations_and_monitoring", "medium", "Flag explicit debug settings in supplied operational text."),
+    ("OPS-094", "Sensitive value referenced in a log statement", "operations_and_monitoring", "high", "Flag log statements that reference credentials or sensitive identifiers without returning the source line."),
+    ("OPS-095", "Full request headers written to logs", "operations_and_monitoring", "high", "Flag common patterns that log complete request headers."),
+    ("OPS-096", "Audit logging explicitly disabled", "operations_and_monitoring", "high", "Flag explicit configuration disabling audit logging."),
+    ("OPS-097", "Security alerting explicitly disabled", "operations_and_monitoring", "medium", "Flag explicit configuration disabling security alerts."),
+    ("OPS-098", "Log retention disabled or set to zero", "operations_and_monitoring", "medium", "Flag zero or disabled log-retention settings."),
+    ("OPS-099", "Monitoring or metrics explicitly disabled", "operations_and_monitoring", "low", "Flag explicit configuration disabling monitoring, telemetry, or metrics."),
+    ("OPS-100", "Verbose error or stack-trace exposure enabled", "operations_and_monitoring", "high", "Flag explicit settings that expose verbose errors or stack traces."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -106,6 +114,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "cloud_static" if category == "cloud_and_infrastructure"
                 else "mobile_static" if category == "mobile"
                 else "privacy_static" if check_id.startswith("PRIV-")
+                else "operations_static" if check_id.startswith("OPS-")
                 else "passive"
             ),
             implemented=True,
