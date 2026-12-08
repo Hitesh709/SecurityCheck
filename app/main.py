@@ -8,7 +8,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.catalogue import catalogue_summary, get_catalogue
 from app.code_checks import analyze_source
-from app.models import Assessment, AssessmentCreate, Asset, AssetCreate, SourceAnalysisRequest
+from app.dependency_checks import analyze_manifest
+from app.models import Assessment, AssessmentCreate, Asset, AssetCreate, DependencyAnalysisRequest, SourceAnalysisRequest
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
 
@@ -55,6 +56,21 @@ async def source_analysis(payload: SourceAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Heuristic source review only; no code is executed, imported, stored, or sent elsewhere.",
+    }
+
+
+@app.post("/api/v1/dependency-analysis")
+async def dependency_analysis(payload: DependencyAnalysisRequest):
+    """Inspect a supported dependency manifest without installing packages."""
+    try:
+        results = analyze_manifest(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "dependency",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static manifest heuristics only; dependencies are not installed, resolved, downloaded, or executed.",
     }
 
 
