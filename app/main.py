@@ -6,6 +6,7 @@ from uuid import uuid4
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
+from app.auth_checks import analyze_auth_config
 from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
@@ -15,6 +16,7 @@ from app.email_dns_checks import analyze_email_dns
 from app.mobile_checks import analyze_mobile_config
 from app.models import (
     Assessment,
+    AuthAnalysisRequest,
     AssessmentCreate,
     Asset,
     AssetCreate,
@@ -200,6 +202,21 @@ async def openapi_analysis(payload: OpenApiAnalysisRequest):
         "results": [result.model_dump() for result in results],
         "notice": "Static OpenAPI document analysis only; described APIs are not contacted, no credentials are tested, and no services or settings are changed.",
     }
+
+@app.post("/api/v1/auth-analysis")
+async def auth_analysis(payload: AuthAnalysisRequest):
+    """Inspect supplied authentication source/config text using static heuristics only."""
+    try:
+        results = analyze_auth_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "auth_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static authentication source/configuration heuristics only; no login, credential validation, token replay, account access, or live settings changes are performed.",
+    }
+
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
 async def create_asset(payload: AssetCreate):
