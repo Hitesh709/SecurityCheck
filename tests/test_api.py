@@ -15,7 +15,7 @@ def test_catalogue_reports_actual_implemented_count():
     response = client.get("/api/v1/catalogue")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["summary"]["implemented"] == 97
+    assert payload["summary"]["implemented"] == 105
     assert payload["summary"]["target"] == 1400
     assert all(check["implemented"] for check in payload["checks"])
 
@@ -70,3 +70,17 @@ def test_operations_analysis_endpoint_returns_static_results():
     assert payload["executed"] is False
     assert len(payload["results"]) == 8
     assert {item["check_id"] for item in payload["results"] if item["status"] == "fail"} == {"OPS-096", "OPS-097"}
+
+
+
+def test_email_dns_analysis_endpoint_returns_static_results():
+    response = client.post("/api/v1/email-dns-analysis", json={
+        "domain": "example.com",
+        "dns_records": "example.com IN MX 10 mail.example.com\\nexample.com IN TXT \\"v=spf1 -all\\"\\n_dmarc.example.com IN TXT \\"v=DMARC1; p=reject\\"\\ns1._domainkey.example.com IN TXT \\"v=DKIM1; p=rsa\\"",
+        "email_headers": "Authentication-Results: mx.example; spf=pass; dkim=pass; dmarc=pass",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "email_dns_static"
+    assert payload["executed"] is False
+    assert len(payload["results"]) == 8
