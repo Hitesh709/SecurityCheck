@@ -74,9 +74,14 @@ def test_operations_analysis_endpoint_returns_static_results():
 
 
 def test_email_dns_analysis_endpoint_returns_static_results():
+    dns_records = """example.com IN MX 10 mail.example.com
+example.com IN TXT "v=spf1 -all"
+_dmarc.example.com IN TXT "v=DMARC1; p=reject"
+s1._domainkey.example.com IN TXT "v=DKIM1; p=rsa"
+"""
     response = client.post("/api/v1/email-dns-analysis", json={
         "domain": "example.com",
-        "dns_records": "example.com IN MX 10 mail.example.com\\nexample.com IN TXT \\"v=spf1 -all\\"\\n_dmarc.example.com IN TXT \\"v=DMARC1; p=reject\\"\\ns1._domainkey.example.com IN TXT \\"v=DKIM1; p=rsa\\"",
+        "dns_records": dns_records,
         "email_headers": "Authentication-Results: mx.example; spf=pass; dkim=pass; dmarc=pass",
     })
     assert response.status_code == 200
