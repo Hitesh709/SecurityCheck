@@ -10,6 +10,7 @@ from app.catalogue import catalogue_summary, get_catalogue
 from app.cloud_checks import analyze_cloud_config
 from app.code_checks import analyze_source
 from app.dependency_checks import analyze_manifest
+from app.email_dns_checks import analyze_email_dns
 from app.mobile_checks import analyze_mobile_config
 from app.operations_checks import analyze_operations_config
 from app.models import (
@@ -19,6 +20,7 @@ from app.models import (
     AssetCreate,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
+    EmailDnsAnalysisRequest,
     MobileAnalysisRequest,
     OperationsAnalysisRequest,
     PrivacyAnalysisRequest,
@@ -147,6 +149,21 @@ async def operations_analysis(payload: OperationsAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Heuristic text/configuration review only; no logs, monitoring services, alerts, or infrastructure are contacted or changed.",
+    }
+
+
+@app.post("/api/v1/email-dns-analysis")
+async def email_dns_analysis(payload: EmailDnsAnalysisRequest):
+    """Inspect user-supplied DNS records and mail headers; no DNS/SMTP requests are made."""
+    try:
+        results = analyze_email_dns(payload.domain, payload.dns_records, payload.email_headers)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "email_dns_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static analysis of supplied DNS output and optional email headers only; SecurityCheck performs no DNS lookup, SMTP connection, message delivery, or DNS change.",
     }
 
 
