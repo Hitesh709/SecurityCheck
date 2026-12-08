@@ -5,15 +5,8 @@ from typing import Iterable
 
 from app.models import CheckResult, CheckStatus, ScoreBreakdown
 
-# Penalty points per confirmed failed check. This is a transparent product heuristic,
-# not a regulatory rating or guarantee of security.
-WEIGHTS = {
-    "critical": 18,
-    "high": 9,
-    "medium": 4,
-    "low": 1,
-    "info": 0,
-}
+# Transparent severity weights. A score is a posture indicator, not certification.
+WEIGHTS = {"critical": 18, "high": 9, "medium": 4, "low": 1, "info": 0}
 ELIGIBLE = {CheckStatus.PASS, CheckStatus.FAIL, CheckStatus.ERROR}
 
 
@@ -21,26 +14,34 @@ def calculate_score(results: Iterable[CheckResult], eligible_checks: int | None 
     rows = list(results)
     counts = Counter(row.status.value for row in rows)
     assessed = [row for row in rows if row.status in ELIGIBLE]
-    denominator = eligible_checks if eligible_checks is not None else len(rows)
-
-    if denominator < len(assessed):
-        denominator = len(assessed)
-
+    denominator = max(eligible_checks or len(rows), len(assessed))
     coverage = (len(assessed) / denominator * 100) if denominator else 0.0
-    penalty = sum(WEIGHTS[row.severity.value] for row in assessed if row.status == CheckStatus.FAIL)
-    # Normalize by a full-coverage maximum for the evaluated set, so large catalogues
-    # do not automatically lower or inflate the score.
-    max_penalty = sum(WEIGHTS[row.severity.value] for row in assessed)
-    score = 100 if max_penalty == 0 else round(max(0, 100 * (1 - penalty / max_penalty)))
+
+    # Give every tested check a fixed risk budget. Failures consume that budget;
+    # passing checks retain it. This makes the score meaningful across scan sizes.
+    earned = sum(
+        WEIGHTS[row.severity.value]
+        for row in assessed
+        if row.status == CheckStatus.PASS
+    )
+    possible = sum(WEIGHTS[row.severity.value] for row in assessed)
+    failed = sum(
+        WEIGHTS[row.severity.value]
+        for row in assessed
+        if row.status == CheckStatus.FAIL
+    )
+    score = 100 if possible == 0 else round(100 * max(0, possible - failed) / possible)
 
     incomplete = coverage < 80 or denominator == 0
-    limitations = []
+    limitations: list[str] = []
     if incomplete:
         limitations.append("Insufficient coverage for a conclusive posture rating.")
     if counts.get(CheckStatus.SKIPPED.value, 0) or counts.get(CheckStatus.NOT_RUN.value, 0):
         limitations.append("Skipped or unrun checks are not treated as passes.")
     if counts.get(CheckStatus.ERROR.value, 0):
-        limitations.append("Some checks errored and require investigation.")
+        limitations.append("Some checks errored; they count toward coverage but are not treated as passes.")
+    if possible == 0:
+        limitations.append("No risk-weighted check completed; score is provisional.")
 
     return ScoreBreakdown(
         score=score,
@@ -49,9 +50,9 @@ def calculate_score(results: Iterable[CheckResult], eligible_checks: int | None 
         completed_checks=len(assessed),
         counts=dict(counts),
         status="incomplete" if incomplete else "assessed",
-        methodology="100 minus risk-weighted failed-check penalty divided by the maximum "
-        "possible penalty among assessed checks. Errors count toward coverage but are not "
-        "asserted as passes. Informational findings carry zero penalty.",
+        methodology="The score is 100 multiplied by (assessed risk weight minus failed risk weight) "
+        "divided by assessed risk weight. Only completed applicable checks contribute. "
+        "Errors count toward coverage but are not asserted as passes. Informational checks have zero weight.",
         limitations=limitations,
-        details={"total_penalty": penalty, "maximum_assessed_penalty": max_penalty},
+        details={"failed_risk_weight": failed, "passing_risk_weight": earned, "assessed_risk_weight": possible},
     )
