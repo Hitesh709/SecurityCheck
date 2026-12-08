@@ -2,8 +2,8 @@ import plistlib
 
 import pytest
 
-from app.mobile_checks import analyze_mobile_config
 from app.models import CheckStatus
+from app.mobile_checks import analyze_mobile_config
 
 
 ANDROID_NS = "http://schemas.android.com/apk/res/android"
