@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive checks across web, API, authentication, authorization surfaces, forms, uploads, and database/cache responses, plus 8 bounded static source-code checks.
+- 49 executable passive checks across web, API, authentication, authorization surfaces, forms, uploads, and database/cache responses, plus 8 bounded static source-code checks and 8 static dependency-manifest checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -17,7 +17,11 @@ Authentication checks inspect only Set-Cookie attributes returned by the submitt
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Source-code analysis\n\n`POST /api/v1/source-analysis` accepts source text up to 200,000 characters and runs eight regex-only checks (CODE-053–CODE-060). It never executes, imports, stores, or forwards submitted code. Findings report line numbers rather than matched source text. This is a narrow heuristic review: it can miss vulnerabilities and produce false positives, and it does not replace a language-aware SAST tool, dependency review, or human code review.\n\n## Current passive web, API, form, upload, database, cache, and source checks
+## Source-code analysis\n\n`POST /api/v1/source-analysis` accepts source text up to 200,000 characters and runs eight regex-only checks (CODE-053–CODE-060). It never executes, imports, stores, or forwards submitted code. Findings report line numbers rather than matched source text. This is a narrow heuristic review: it can miss vulnerabilities and produce false positives, and it does not replace a language-aware SAST tool, dependency review, or human code review.\n\n## Dependency manifest analysis
+
+`POST /api/v1/dependency-analysis` accepts `requirements.txt`, `requirements-dev.txt`, `.requirements`, or `package.json` content up to 200,000 characters. It runs eight static checks for unpinned/open-ended Python requirements, direct-source and editable dependencies, insecure package indexes, wildcard npm versions, npm lifecycle scripts, and remote npm dependencies. It does not install, resolve, download, or execute packages. It is not a CVE/vulnerability database scan and does not verify package provenance or lockfile integrity.
+
+## Current passive web, API, form, upload, database, cache, source, and dependency checks
 
 | ID | Check |
 |---|---|
@@ -70,6 +74,14 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | CACHE-050 | Cache policy on cookie-setting responses |
 | DB-051 | Database technology response header disclosure |
 | DB-052 | Database engine error disclosure |\n| CODE-053 | Possible hard-coded credential |\n| CODE-054 | TLS certificate verification disabled |\n| CODE-055 | Dynamic code execution primitive |\n| CODE-056 | Shell command execution pattern |\n| CODE-057 | Potentially unsafe deserialization |\n| CODE-058 | Potential SQL string interpolation |\n| CODE-059 | Weak cryptographic hash primitive |\n| CODE-060 | Debug mode enabled in source |
+| DEP-061 | Unpinned Python dependency |
+| DEP-062 | Open-ended Python version constraint |
+| DEP-063 | Direct URL or VCS dependency |
+| DEP-064 | Editable Python dependency |
+| DEP-065 | Insecure HTTP package index |
+| DEP-066 | Wildcard or latest npm dependency |
+| DEP-067 | npm lifecycle script present |
+| DEP-068 | Direct-source npm dependency |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
@@ -96,7 +108,7 @@ Open `http://127.0.0.1:8000/docs` for API documentation and `/health` for health
 1. Harden network egress and DNS pinning to close DNS-rebinding/SSRF gaps.
 2. Add deterministic scanner unit tests with mocked HTTP/TLS responses.
 3. Add more passive web, API, file-handling, database-disclosure, and cache-configuration checks.
-4. Add authenticated, user-approved repository and dependency analysis.
+4. Expand authenticated, user-approved repository analysis and add lockfile/CVE intelligence.
 5. Add isolated workers, persistent storage, accounts, frontend, report exports, and audit trails.
 6. Expand the catalogue incrementally toward 1,400 distinct, tested checks.
 
