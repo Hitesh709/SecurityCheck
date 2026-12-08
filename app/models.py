@@ -70,6 +70,12 @@ class OperationsAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=200_000)
 
 
+class EmailDnsAnalysisRequest(BaseModel):
+    domain: str = Field(min_length=1, max_length=253)
+    dns_records: str = Field(min_length=1, max_length=200_000)
+    email_headers: str = Field(default="", max_length=200_000)
+
+
 class AssessmentCreate(BaseModel):
     asset_id: str
     mode: str = Field(default="passive", pattern="^(passive|safe_active)$")
