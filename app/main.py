@@ -11,6 +11,7 @@ from app.cloud_checks import analyze_cloud_config
 from app.code_checks import analyze_source
 from app.dependency_checks import analyze_manifest
 from app.mobile_checks import analyze_mobile_config
+from app.operations_checks import analyze_operations_config
 from app.models import (
     Assessment,
     AssessmentCreate,
@@ -19,6 +20,7 @@ from app.models import (
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
     MobileAnalysisRequest,
+    OperationsAnalysisRequest,
     PrivacyAnalysisRequest,
     SourceAnalysisRequest,
 )
@@ -130,6 +132,21 @@ async def privacy_analysis(payload: PrivacyAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Heuristic text inspection only; matched values are never included in findings. This is not a compliance or data-discovery audit.",
+    }
+
+
+@app.post("/api/v1/operations-analysis")
+async def operations_analysis(payload: OperationsAnalysisRequest):
+    """Inspect supplied operational configuration text using bounded static heuristics."""
+    try:
+        results = analyze_operations_config(payload.content)
+    except ValueError as exc:
+        raise HTTPException(413, str(exc)) from exc
+    return {
+        "mode": "operations_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Heuristic text/configuration review only; no logs, monitoring services, alerts, or infrastructure are contacted or changed.",
     }
 
 
