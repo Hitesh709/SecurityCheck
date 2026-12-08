@@ -2,7 +2,7 @@ from __future__ import annotations
 
 from app.models import CheckDefinition, Severity
 
-# Only checks with matching executable logic in scanner.py are marked implemented.
+# Only checks with matching executable logic and tests are marked implemented.
 _ROWS = [
     ("WEB-002", "Content security policy header", "headers", "medium", "Inspect CSP response header."),
     ("WEB-005", "HTTP strict transport security header", "transport", "high", "Inspect HSTS response header."),
@@ -61,6 +61,14 @@ _ROWS = [
     ("CODE-058", "Potential SQL string interpolation", "source_code", "medium", "Search supplied source text for common interpolated SQL execute patterns."),
     ("CODE-059", "Weak cryptographic hash primitive", "source_code", "medium", "Search supplied source text for MD5 and SHA-1 calls."),
     ("CODE-060", "Debug mode enabled in source", "source_code", "low", "Search supplied source text for debug=True assignments."),
+    ("DEP-061", "Unpinned Python dependency", "dependencies_and_supply_chain", "medium", "Flag requirements entries without an explicit version constraint."),
+    ("DEP-062", "Open-ended Python version constraint", "dependencies_and_supply_chain", "medium", "Flag Python version constraints without an upper bound."),
+    ("DEP-063", "Direct URL or VCS dependency", "dependencies_and_supply_chain", "high", "Flag direct-source dependencies in requirements manifests."),
+    ("DEP-064", "Editable Python dependency", "dependencies_and_supply_chain", "medium", "Flag editable requirements entries that are unsuitable for reproducible production installs."),
+    ("DEP-065", "Insecure HTTP package index", "dependencies_and_supply_chain", "high", "Flag package index directives using plain HTTP."),
+    ("DEP-066", "Wildcard or latest npm dependency", "dependencies_and_supply_chain", "medium", "Flag npm dependencies using wildcard or latest versions."),
+    ("DEP-067", "npm lifecycle script present", "dependencies_and_supply_chain", "medium", "Flag install-time npm lifecycle scripts for manual review."),
+    ("DEP-068", "Direct-source npm dependency", "dependencies_and_supply_chain", "high", "Flag npm dependencies sourced from Git or remote URLs."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -68,7 +76,7 @@ def get_catalogue() -> list[CheckDefinition]:
         CheckDefinition(
             id=check_id, title=title, category=category,
             description=description, severity=Severity(severity),
-            mode="static" if category == "source_code" else "passive", implemented=True,
+            mode=("static" if category == "source_code" else "dependency" if category == "dependencies_and_supply_chain" else "passive"), implemented=True,
             remediation="Review the evidence and apply the recommended secure configuration.",
         )
         for check_id, title, category, severity, description in _ROWS
