@@ -29,7 +29,11 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 `POST /api/v1/cloud-analysis` accepts Dockerfiles, Terraform `.tf` files, and Kubernetes `.yaml`/`.yml` content up to 200,000 characters. It checks common container privilege, image-tag, build-secret, public-ingress, and Kubernetes security-context patterns. It does not parse every configuration construct, contact cloud providers, deploy resources, or prove the effective permissions of an environment.
 
-## Current passive web, API, form, upload, database, cache, source, dependency, and cloud checks
+## Mobile application manifest analysis
+
+`POST /api/v1/mobile-analysis` accepts Android `AndroidManifest.xml` or iOS `Info.plist` text up to 200,000 characters. It runs eight static checks (MOB-077–MOB-084) for Android debug mode, backup, cleartext traffic, exported components without permissions, iOS App Transport Security exceptions, and document-sharing settings. It does not unpack APK/IPA files, reverse engineer binaries, execute app code, contact devices, or test runtime behavior. Some settings (notably backups and document sharing) are contextual indicators, not automatic vulnerabilities.
+
+## Current passive web, API, form, upload, database, cache, source, dependency, cloud, and mobile checks
 
 | ID | Check |
 |---|---|
@@ -105,7 +109,7 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | CLOUD-073 | World-accessible cloud ingress rule |
 | CLOUD-074 | Privileged Kubernetes container security context |
 | CLOUD-075 | Kubernetes hostPath volume |
-| CLOUD-076 | Kubernetes workload may run as root |
+| CLOUD-076 | Kubernetes workload may run as root |\n| MOB-077 | Android debugging enabled |\n| MOB-078 | Android application backup enabled |\n| MOB-079 | Android cleartext traffic allowed |\n| MOB-080 | Exported Android component lacks permission |\n| MOB-081 | iOS App Transport Security broadly disabled |\n| MOB-082 | iOS web content permits arbitrary loads |\n| MOB-083 | iOS domain exception permits insecure HTTP |\n| MOB-084 | iOS document sharing enabled |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
