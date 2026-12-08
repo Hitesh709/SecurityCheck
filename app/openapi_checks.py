@@ -112,7 +112,7 @@ def analyze_openapi_spec(filename: str, content: str) -> list[CheckResult]:
     for check_id in _RULES:
         evidence_items = findings[check_id]
         if evidence_items:
-            sample = ", ".join(dict.fromkeys(evidence_items)[:10])
+            sample = ", ".join(list(dict.fromkeys(evidence_items))[:10])
             results.append(_result(check_id, CheckStatus.FAIL, f"Potential issue: {sample}."))
         else:
             results.append(_result(check_id, CheckStatus.PASS, "No matching OpenAPI security pattern found."))
