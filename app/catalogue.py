@@ -105,7 +105,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "dependency" if category == "dependencies_and_supply_chain"
                 else "cloud_static" if category == "cloud_and_infrastructure"
                 else "mobile_static" if category == "mobile"
-                else "privacy_static" if category == "privacy"
+                else "privacy_static" if check_id.startswith("PRIV-")
                 else "passive"
             ),
             implemented=True,
