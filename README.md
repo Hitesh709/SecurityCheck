@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, and 8 privacy-content checks.
+- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -37,7 +37,11 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 `POST /api/v1/privacy-analysis` accepts supplied text up to 200,000 characters and runs eight heuristic checks (PRIV-085–PRIV-092) for email/phone patterns, Aadhaar-like and PAN-like identifiers, JWT-shaped tokens, PEM private-key markers, sensitive field names, and Luhn-valid payment-card candidates. Findings contain line numbers only; matched values are not returned. Use synthetic or appropriately authorized, minimized samples. This does not establish legal compliance, discover data across a live system, or guarantee that all personal data is detected. Pattern matches can be false positives or miss formatted/encoded values.
 
-## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, and privacy checks
+## Operations and monitoring configuration analysis
+
+`POST /api/v1/operations-analysis` accepts supplied configuration or source text up to 200,000 characters and runs eight bounded static heuristics (OPS-093–OPS-100) for debug logging, sensitive values in log statements, request-header logging, disabled audit/security alerting, zero log retention, disabled metrics/monitoring, and verbose error exposure. Findings contain line numbers only, not source lines or matched values. This does not inspect live log streams, verify alert delivery, measure retention enforcement, contact monitoring providers, or establish operational readiness; patterns may be missed or flagged out of context.
+
+## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, privacy, and operations checks
 
 | ID | Check |
 |---|---|
@@ -122,6 +126,14 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | MOB-082 | iOS web content permits arbitrary loads |
 | MOB-083 | iOS domain exception permits insecure HTTP |
 | MOB-084 | iOS document sharing enabled |\n| PRIV-085 | Email address exposure |\n| PRIV-086 | Phone number exposure |\n| PRIV-087 | Aadhaar-like identifier exposure |\n| PRIV-088 | PAN-like identifier exposure |\n| PRIV-089 | JWT-like token exposure |\n| PRIV-090 | Private key material exposure |\n| PRIV-091 | Sensitive personal-data field names |\n| PRIV-092 | Payment-card number exposure |
+| OPS-093 | Debug logging or debug mode enabled |
+| OPS-094 | Sensitive value referenced in a log statement |
+| OPS-095 | Full request headers written to logs |
+| OPS-096 | Audit logging explicitly disabled |
+| OPS-097 | Security alerting explicitly disabled |
+| OPS-098 | Log retention disabled or set to zero |
+| OPS-099 | Monitoring or metrics explicitly disabled |
+| OPS-100 | Verbose error or stack-trace exposure enabled |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
