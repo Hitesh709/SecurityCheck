@@ -129,6 +129,114 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         "Use an explicit allowlist of trusted origins; never combine wildcard origin with credentials." if cors_risky else "",
     ))
 
+    # API-focused checks use only the already-fetched response; no endpoint discovery.
+    is_json = "application/json" in content_type or "+json" in content_type
+    results.append(_result(
+        "API-019", "pass" if is_json else "not_applicable", "info",
+        f"Response media type is {content_type or 'missing'}; JSON API behavior was"
+        f" {'detected' if is_json else 'not established'}.",
+    ))
+
+    cors_null = cors.lower() == "null"
+    results.append(_result(
+        "API-020", "fail" if cors_null else "pass", "medium",
+        "CORS explicitly trusts the opaque null origin." if cors_null else
+        f"Null-origin CORS trust not detected (origin: {cors or 'not present'}).",
+        "Remove null from the CORS origin allowlist unless a documented use case requires it."
+        if cors_null else "",
+    ))
+
+    wildcard_origin = cors == "*"
+    results.append(_result(
+        "API-021", "fail" if wildcard_origin and not cors_credentials else
+        ("pass" if cors else "not_applicable"), "low",
+        "Wildcard Access-Control-Allow-Origin is configured." if wildcard_origin else
+        "Wildcard CORS origin not observed.",
+        "Prefer an explicit origin allowlist when API responses contain non-public data."
+        if wildcard_origin else "",
+    ))
+
+    results.append(_result(
+        "API-022", "fail" if cors_credentials and cors and cors != "*" else
+        ("pass" if cors_credentials else "not_applicable"), "medium",
+        "Credentialed cross-origin requests are enabled; review the exact origin allowlist."
+        if cors_credentials else "Credentialed CORS is not enabled in this response.",
+        "Allow credentials only for explicitly trusted origins and verify origin validation."
+        if cors_credentials else "",
+    ))
+
+    allow_methods = {method.strip().upper() for method in headers.get("access-control-allow-methods", "").split(",") if method.strip()}
+    risky_methods = allow_methods.intersection({"TRACE", "CONNECT"})
+    results.append(_result(
+        "API-023", "fail" if risky_methods else
+        ("pass" if allow_methods else "not_applicable"), "medium",
+        f"CORS allowed methods: {', '.join(sorted(allow_methods)) or 'not declared'}.",
+        "Remove TRACE and CONNECT from cross-origin allowed methods." if risky_methods else "",
+    ))
+
+    allow_headers = headers.get("access-control-allow-headers", "").strip()
+    wildcard_headers = "*" in {item.strip() for item in allow_headers.split(",")}
+    results.append(_result(
+        "API-024", "fail" if wildcard_headers else
+        ("pass" if allow_headers else "not_applicable"), "low",
+        f"CORS allowed headers: {allow_headers or 'not declared'}.",
+        "Replace wildcard allowed headers with the minimum required request-header allowlist."
+        if wildcard_headers else "",
+    ))
+
+    exposed_headers = headers.get("access-control-expose-headers", "")
+    exposed_names = {item.strip().lower() for item in exposed_headers.split(",") if item.strip()}
+    sensitive_names = exposed_names.intersection({
+        "set-cookie", "authorization", "proxy-authorization", "x-auth-token",
+    })
+    results.append(_result(
+        "API-025", "fail" if sensitive_names else
+        ("pass" if exposed_names else "not_applicable"), "medium",
+        f"Potentially sensitive exposed response headers: {', '.join(sorted(sensitive_names)) or 'none detected'}.",
+        "Do not expose authentication or cookie-related response headers to browser scripts."
+        if sensitive_names else "",
+    ))
+
+    public_cache = "public" in cache_control
+    api_cache_risk = is_json and public_cache
+    results.append(_result(
+        "API-026", "fail" if api_cache_risk else
+        ("pass" if cache_control else "not_applicable"), "medium",
+        f"API-like JSON response Cache-Control: {cache_control or 'not declared'}.",
+        "Review whether this response can contain user-specific data before using public caching."
+        if api_cache_risk else "",
+    ))
+
+    body_sample = response.text[:200_000].lower()
+    error_response = response.status_code >= 400
+    stack_markers = ("traceback (most recent call last)", " at /var/www/", " at /app/",
+                     "sqlstate[", "exception in thread", "stack trace:")
+    stack_leak = error_response and any(marker in body_sample for marker in stack_markers)
+    results.append(_result(
+        "API-027", "fail" if stack_leak else
+        ("pass" if error_response else "not_applicable"), "high",
+        "Error response contains a recognizable stack-trace or internal-path marker."
+        if stack_leak else
+        ("Error response did not contain the limited stack-trace markers checked."
+         if error_response else "No error response was returned; error-detail leakage is not assessed."),
+        "Return generic client errors; keep stack traces and internal paths in protected server logs."
+        if stack_leak else "",
+    ))
+
+    debug_markers = ("debug=true", "werkzeug debugger", "whitelabel error page",
+                     "you have an error in your sql syntax", "django settings")
+    debug_leak = error_response and any(marker in body_sample for marker in debug_markers)
+    results.append(_result(
+        "API-028", "fail" if debug_leak else
+        ("pass" if error_response else "not_applicable"), "high",
+        "Error response contains a recognizable debug-page or verbose database-error marker."
+        if debug_leak else
+        ("Limited debug markers not detected in the error response."
+         if error_response else "No error response was returned; debug disclosure is not assessed."),
+        "Disable debug mode in deployed environments and return generic error responses."
+        if debug_leak else "",
+    ))
+
     results.append(_result(
         "WEB-015", "pass" if parsed.scheme == "https" else "fail", "high",
         "Target URL uses HTTPS." if parsed.scheme == "https" else "Target URL uses plain HTTP.",
