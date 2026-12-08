@@ -51,6 +51,66 @@ def _is_session_cookie(cookie: dict[str, str | bool]) -> bool:
     return any(hint in name for hint in _SESSION_COOKIE_HINTS)
 
 
+def _authorization_surface_checks(status_code: int, headers: dict[str, str]) -> list[CheckResult]:
+    """Report passive authorization-related response indicators, not access-control proof."""
+    results: list[CheckResult] = []
+    challenge = headers.get("www-authenticate", "").strip()
+    cache_control = headers.get("cache-control", "").lower()
+    vary = {item.strip().lower() for item in headers.get("vary", "").split(",") if item.strip()}
+    denied = status_code in {401, 403}
+
+    results.append(_result(
+        "AUTHZ-037", "pass" if denied else "not_applicable", "info",
+        f"Submitted endpoint returned HTTP {status_code}; 401/403 denial response "
+        f"{'observed' if denied else 'not observed'}.",
+    ))
+    challenge_missing = status_code == 401 and not challenge
+    results.append(_result(
+        "AUTHZ-038", "fail" if challenge_missing else
+        ("pass" if status_code == 401 else "not_applicable"), "low",
+        "HTTP 401 response did not include WWW-Authenticate." if challenge_missing else
+        (f"WWW-Authenticate challenge advertised: {challenge}." if status_code == 401 else
+         "Endpoint did not return HTTP 401; challenge behavior is not assessed."),
+        "If this endpoint uses HTTP authentication, return an appropriate WWW-Authenticate challenge."
+        if challenge_missing else "",
+    ))
+
+    publicly_cacheable_denial = denied and "public" in cache_control
+    results.append(_result(
+        "AUTHZ-039", "fail" if publicly_cacheable_denial else
+        ("pass" if denied and cache_control else "not_applicable"), "medium",
+        f"Denial response Cache-Control: {cache_control or 'not declared'}." if denied else
+        "No 401/403 response; denial-response caching is not assessed.",
+        "Avoid shared public caching of authorization-denial responses; use private or no-store where appropriate."
+        if publicly_cacheable_denial else "",
+    ))
+
+    auth_context = bool(challenge or headers.get("set-cookie"))
+    public_without_vary = "public" in cache_control and auth_context and not (
+        "authorization" in vary or "cookie" in vary or "*" in vary
+    )
+    results.append(_result(
+        "AUTHZ-040", "fail" if public_without_vary else
+        ("pass" if auth_context and cache_control else "not_applicable"), "medium",
+        "Response advertises authentication context and public caching without Vary: Authorization/Cookie."
+        if public_without_vary else
+        (f"Vary directives: {', '.join(sorted(vary)) or 'not declared'}; "
+         "this response does not show the specific public-cache mismatch checked."),
+        "Do not publicly cache user-specific responses; configure private/no-store or correct cache variation."
+        if public_without_vary else "",
+    ))
+
+    allowed = {method.strip().upper() for method in headers.get("allow", "").split(",") if method.strip()}
+    risky = allowed.intersection({"TRACE", "CONNECT"})
+    results.append(_result(
+        "AUTHZ-041", "fail" if risky else ("pass" if allowed else "not_applicable"), "medium",
+        f"Methods advertised by Allow: {', '.join(sorted(allowed)) or 'not declared' }.",
+        "Disable TRACE and CONNECT unless there is a documented, necessary use case."
+        if risky else "",
+    ))
+    return results
+
+
 def validate_public_target(url: str) -> str:
     """Reject non-public destinations before any network request (SSRF baseline)."""
     parsed = urlparse(url)
@@ -159,7 +219,7 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         "Use an explicit allowlist of trusted origins; never combine wildcard origin with credentials." if cors_risky else "",
     ))
 
-    # API-focused checks use only the already-fetched response; no endpoint discovery.
+    # Authorization surface checks are indicators from this response, not access-control proof.\n    results.extend(_authorization_surface_checks(response.status_code, headers))\n\n    # API-focused checks use only the already-fetched response; no endpoint discovery.
     is_json = "application/json" in content_type or "+json" in content_type
     results.append(_result(
         "API-019", "pass" if is_json else "not_applicable", "info",
