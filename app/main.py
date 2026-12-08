@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.catalogue import catalogue_summary, get_catalogue
+from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
 from app.code_checks import analyze_source
 from app.dependency_checks import analyze_manifest
@@ -17,6 +18,7 @@ from app.models import (
     AssessmentCreate,
     Asset,
     AssetCreate,
+    CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
     EmailDnsAnalysisRequest,
@@ -166,6 +168,21 @@ async def email_dns_analysis(payload: EmailDnsAnalysisRequest):
         "notice": "Static analysis of supplied DNS output and optional email headers only; SecurityCheck performs no DNS lookup, SMTP connection, message delivery, or DNS change.",
     }
 
+
+
+@app.post("/api/v1/ci-cd-analysis")
+async def ci_cd_analysis(payload: CiCdAnalysisRequest):
+    """Inspect supplied GitHub Actions workflow YAML using static heuristics only."""
+    try:
+        results = analyze_ci_cd_workflow(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "ci_cd_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static workflow-text heuristics only; no workflow is executed, no repository or secrets are accessed, and no CI/CD settings are changed.",
+    }
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
 async def create_asset(payload: AssetCreate):
