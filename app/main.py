@@ -23,11 +23,13 @@ from app.models import (
     DependencyAnalysisRequest,
     EmailDnsAnalysisRequest,
     MobileAnalysisRequest,
+    OpenApiAnalysisRequest,
     OperationsAnalysisRequest,
     PrivacyAnalysisRequest,
     SourceAnalysisRequest,
 )
 from app.operations_checks import analyze_operations_config
+from app.openapi_checks import analyze_openapi_spec
 from app.privacy_checks import analyze_privacy_content
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
@@ -182,6 +184,21 @@ async def ci_cd_analysis(payload: CiCdAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Static workflow-text heuristics only; no workflow is executed, no repository or secrets are accessed, and no CI/CD settings are changed.",
+    }
+
+
+@app.post("/api/v1/openapi-analysis")
+async def openapi_analysis(payload: OpenApiAnalysisRequest):
+    """Inspect supplied OpenAPI JSON/YAML using bounded static heuristics only."""
+    try:
+        results = analyze_openapi_spec(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "openapi_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static OpenAPI document analysis only; described APIs are not contacted, no credentials are tested, and no services or settings are changed.",
     }
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
