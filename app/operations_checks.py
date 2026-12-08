@@ -4,7 +4,6 @@ import re
 
 from app.models import CheckResult, CheckStatus, Severity
 
-
 _RULES = [
     (
         "OPS-093",
