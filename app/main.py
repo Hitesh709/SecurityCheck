@@ -1,13 +1,13 @@
 from __future__ import annotations
 
-from datetime import datetime, timezone
+from datetime import UTC, datetime
 from uuid import uuid4
 
 from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.catalogue import catalogue_summary, get_catalogue
-from app.models import Asset, AssetCreate, Assessment, AssessmentCreate, CheckResult
+from app.models import Assessment, AssessmentCreate, Asset, AssetCreate
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
 
@@ -29,7 +29,7 @@ ASSESSMENTS: dict[str, Assessment] = {}
 
 
 def now() -> str:
-    return datetime.now(timezone.utc).isoformat()
+    return datetime.now(UTC).isoformat()
 
 
 @app.get("/health")
