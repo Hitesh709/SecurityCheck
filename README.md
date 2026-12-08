@@ -7,17 +7,17 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 38 executable passive web, API, and authorization-surface checks listed by `GET /api/v1/catalogue`.
+- 41 executable passive web, API, authentication, authorization-surface, and HTML form checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
+Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. Input checks inspect HTML form metadata only; they do not submit payloads or prove server-side validation. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Current passive web and API checks
+## Current passive web, API, and form checks
 
 | ID | Check |
 |---|---|
@@ -58,7 +58,7 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | AUTHZ-038 | WWW-Authenticate challenge on 401 |
 | AUTHZ-039 | Public caching of denial responses |
 | AUTHZ-040 | Public cache variation for auth context |
-| AUTHZ-041 | Risky advertised HTTP methods |
+| AUTHZ-041 | Risky advertised HTTP methods |\n| INP-042 | Password form using GET |\n| INP-043 | Password form insecure destination |\n| INP-044 | Cross-origin password form destination |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
