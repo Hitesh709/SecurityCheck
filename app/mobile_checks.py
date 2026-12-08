@@ -2,9 +2,9 @@ from __future__ import annotations
 
 import plistlib
 import xml.etree.ElementTree as ET
-from xml.parsers.expat import ExpatError
 from pathlib import PurePath
 from typing import Any
+from xml.parsers.expat import ExpatError
 
 from app.models import CheckResult, CheckStatus, Severity
 
