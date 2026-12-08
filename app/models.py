@@ -86,6 +86,11 @@ class OpenApiAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=200_000)
 
 
+class AuthAnalysisRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=240)
+    content: str = Field(min_length=1, max_length=200_000)
+
+
 class AssessmentCreate(BaseModel):
     asset_id: str
     mode: str = Field(default="passive", pattern="^(passive|safe_active)$")
