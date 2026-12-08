@@ -15,7 +15,7 @@ def test_catalogue_reports_actual_implemented_count():
     response = client.get("/api/v1/catalogue")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["summary"]["implemented"] == 89
+    assert payload["summary"]["implemented"] == 97
     assert payload["summary"]["target"] == 1400
     assert all(check["implemented"] for check in payload["checks"])
 
@@ -57,3 +57,16 @@ def test_privacy_analysis_endpoint_redacts_detected_values():
     assert len(payload["results"]) == 8
     assert "jane.doe" not in response.text
     assert "ABCDE1234F" not in response.text
+
+
+
+def test_operations_analysis_endpoint_returns_static_results():
+    response = client.post("/api/v1/operations-analysis", json={
+        "content": "audit_logging=false\\nsecurity_alerts_enabled=false\\n",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "operations_static"
+    assert payload["executed"] is False
+    assert len(payload["results"]) == 8
+    assert {item["check_id"] for item in payload["results"] if item["status"] == "fail"} == {"OPS-096", "OPS-097"}
