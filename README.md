@@ -13,7 +13,9 @@ SecurityCheck is an authorization-first application security assessment platform
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.\n\nThe 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
+Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
+
+The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
 ## Current passive web and API checks
 
@@ -43,7 +45,20 @@ Authentication checks inspect only Set-Cookie attributes returned by the submitt
 | API-025 | Sensitive exposed response headers |
 | API-026 | Public caching of JSON API responses |
 | API-027 | Stack trace leakage in error response |
-| API-028 | Debug detail leakage in error response |\n| AUTH-029 | Secure cookie attribute |\n| AUTH-030 | HttpOnly on session cookies |\n| AUTH-031 | SameSite on session cookies |\n| AUTH-032 | SameSite=None requires Secure |\n| AUTH-033 | __Host- cookie prefix rules |\n| AUTH-034 | __Secure- cookie prefix rule |\n| AUTH-035 | Duplicate cookie names |\n| AUTH-036 | Session establishment cache policy |\n| AUTHZ-037 | Access-denial response recognition |\n| AUTHZ-038 | WWW-Authenticate challenge on 401 |\n| AUTHZ-039 | Public caching of denial responses |\n| AUTHZ-040 | Public cache variation for auth context |\n| AUTHZ-041 | Risky advertised HTTP methods |
+| API-028 | Debug detail leakage in error response |
+| AUTH-029 | Secure cookie attribute |
+| AUTH-030 | HttpOnly on session cookies |
+| AUTH-031 | SameSite on session cookies |
+| AUTH-032 | SameSite=None requires Secure |
+| AUTH-033 | __Host- cookie prefix rules |
+| AUTH-034 | __Secure- cookie prefix rule |
+| AUTH-035 | Duplicate cookie names |
+| AUTH-036 | Session establishment cache policy |
+| AUTHZ-037 | Access-denial response recognition |
+| AUTHZ-038 | WWW-Authenticate challenge on 401 |
+| AUTHZ-039 | Public caching of denial responses |
+| AUTHZ-040 | Public cache variation for auth context |
+| AUTHZ-041 | Risky advertised HTTP methods |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
