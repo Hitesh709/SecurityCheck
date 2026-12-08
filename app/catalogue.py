@@ -156,7 +156,7 @@ def catalogue_summary() -> dict:
         "defined": len(_ROWS),
         "target": 1400,
         "roadmap_categories": {
-            "web_and_transport": 180, "api": 160, "authentication": 100,
+            "web_and_transport": 180, "api": 160, "api_contract_security": 80, "authentication": 100,
             "authorization": 90, "cookies_and_sessions": 70, "input_and_output": 100,
             "file_handling": 60, "database_and_cache": 80, "source_code": 70,
             "dependencies_and_supply_chain": 80, "cloud_and_infrastructure": 140,
