@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks, and 8 email/DNS security checks.
+- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks, and 8 email/DNS security checks, plus 8 static CI/CD workflow checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -47,7 +47,13 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 
 This endpoint does **not** perform DNS lookups, SMTP connections, message delivery, mailbox access, or DNS changes. Results depend on the completeness and freshness of the supplied records and headers. DKIM presence means at least one selector record was supplied; it does not verify the key, selector coverage, or cryptographic signatures. A passing SPF/DMARC policy indicator does not establish alignment or delivery success. Use sanitized message headers and avoid submitting personal data.
 
-## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, privacy, operations, and email/DNS checks
+## CI/CD workflow security analysis
+
+`POST /api/v1/ci-cd-analysis` accepts a supplied YAML file under `.github/workflows/` up to 200,000 characters. It runs eight bounded static checks (CICD-109–CICD-116) for non-SHA-pinned actions, write-all permissions, `pull_request_target`, persisted checkout credentials, secret or untrusted event-data interpolation in run scripts, self-hosted runners, and common secret-printing commands.
+
+This endpoint does **not** parse YAML into an execution model, run workflows, access repositories or secrets, contact GitHub, or change CI/CD settings. It is a line-pattern heuristic: it may miss equivalent syntax, aliases, multiline constructs, or indirect script execution, and may flag safe context-specific configurations. Review each result manually. A clean result is not proof that a pipeline is secure.
+
+## Current passive web, API, form, upload, database, cache, source, dependency, cloud, mobile, privacy, operations, email/DNS, and CI/CD checks
 
 | ID | Check |
 |---|---|
