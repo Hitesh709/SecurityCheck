@@ -15,7 +15,7 @@ def test_catalogue_reports_actual_implemented_count():
     response = client.get("/api/v1/catalogue")
     assert response.status_code == 200
     payload = response.json()
-    assert payload["summary"]["implemented"] == 81
+    assert payload["summary"]["implemented"] == 89
     assert payload["summary"]["target"] == 1400
     assert all(check["implemented"] for check in payload["checks"])
 
@@ -43,3 +43,17 @@ def test_mobile_analysis_endpoint_returns_static_results():
     assert payload["mode"] == "mobile_static"
     assert payload["executed"] is False
     assert len(payload["results"]) == 8
+
+
+
+def test_privacy_analysis_endpoint_redacts_detected_values():
+    response = client.post("/api/v1/privacy-analysis", json={
+        "content": "Contact jane.doe@example.com\nPAN ABCDE1234F",
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "privacy_static"
+    assert payload["executed"] is False
+    assert len(payload["results"]) == 8
+    assert "jane.doe" not in response.text
+    assert "ABCDE1234F" not in response.text
