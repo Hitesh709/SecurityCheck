@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks, and 8 email/DNS security checks, plus 8 static CI/CD workflow checks, and 8 OpenAPI contract-security checks.
+- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, 8 privacy-content checks, and 8 operations/monitoring configuration checks, and 8 email/DNS security checks, plus 8 static CI/CD workflow checks, and 8 OpenAPI contract-security checks, plus 8 authentication/JWT/session configuration checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
@@ -154,6 +154,12 @@ This endpoint does **not** parse YAML into an execution model, run workflows, ac
 | OPS-100 | Verbose error or stack-trace exposure enabled |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
+
+## Authentication, JWT, and session configuration analysis
+
+`POST /api/v1/auth-analysis` accepts supplied source/configuration text up to 200,000 characters (`.py`, `.js`, `.ts`, `.json`, `.yaml`, `.yml`, `.toml`, `.ini`, `.env`, or `.cfg`). It runs eight bounded static heuristics (AUTH-125–AUTH-132) for unsigned JWT algorithms, disabled or unobserved expiry validation, disabled issuer/audience validation, possible hard-coded signing secrets, weak password-hash patterns, disabled session-cookie flags, disabled session rotation, and disabled session timeouts.
+
+Findings contain line numbers, not source lines or matched secret values. This is a regex-based review of only the submitted text: it may miss framework-specific or indirect configuration, and absence of a finding does not prove secure runtime behavior. It does not authenticate users, validate credentials, decode or replay tokens, inspect live sessions, access secret stores, or change authentication settings. Use synthetic or redacted snippets; never submit live credentials or signing keys.
 
 ## Run locally
 
