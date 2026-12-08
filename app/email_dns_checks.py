@@ -19,7 +19,7 @@ def _result(check_id: str, status: CheckStatus, severity: Severity, evidence: st
 def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") -> list[CheckResult]:
     """Analyze user-supplied DNS output and mail headers; performs no DNS or SMTP requests."""
     domain = domain.strip().rstrip(".").lower()
-    if not domain or len(domain) > 253 or not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*", domain):
+    if not domain or len(domain) > 253 or not re.fullmatch(r"(?=.{1,253}$)(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?)(?:\.(?:[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?))*", domain):
         raise ValueError("Provide a valid ASCII domain name.")
     if not dns_records.strip():
         raise ValueError("DNS record content must not be empty.")
