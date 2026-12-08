@@ -28,3 +28,18 @@ def test_asset_requires_explicit_authorization():
         "authorization_reference": "my organization owns it",
     })
     assert response.status_code == 400
+
+
+def test_mobile_analysis_endpoint_returns_static_results():
+    manifest = """<manifest xmlns:android="http://schemas.android.com/apk/res/android">
+      <application android:debuggable="true" />
+    </manifest>"""
+    response = client.post("/api/v1/mobile-analysis", json={
+        "filename": "AndroidManifest.xml",
+        "content": manifest,
+    })
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["mode"] == "mobile_static"
+    assert payload["executed"] is False
+    assert len(payload["results"]) == 8
