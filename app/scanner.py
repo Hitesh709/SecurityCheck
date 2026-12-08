@@ -5,33 +5,30 @@ import ipaddress
 import socket
 import ssl
 from urllib.parse import urlparse
-from datetime import datetime, timezone
 
 import httpx
 
-from app.catalogue import get_catalogue
-from app.models import CheckResult, CheckStatus, Severity
-
-
 TIMEOUT = 5.0
-USER_AGENT = "SecurityCheck/0.1 (+authorized-security-assessment)"
-SECURITY_HEADERS = {
-    "content-security-policy": "Define a restrictive Content-Security-Policy.",
-    "strict-transport-security": "Enable HSTS after confirming HTTPS works for the whole domain.",
-    "x-content-type-options": "Set X-Content-Type-Options: nosniff.",
-    "referrer-policy": "Set a privacy-preserving Referrer-Policy.",
-    "permissions-policy": "Set Permissions-Policy for unused browser features.",
-    "x-frame-options": "Set frame protections or use CSP frame-ancestors.",
+USER_AGENT = "SecurityCheck/0.2 (+authorized-security-assessment)"
+HEADERS = {
+    "WEB-002": ("content-security-policy", "medium", "Define a restrictive Content-Security-Policy."),
+    "WEB-005": ("strict-transport-security", "high", "Enable HSTS after confirming HTTPS works for the whole domain."),
+    "WEB-006": ("x-content-type-options", "low", "Set X-Content-Type-Options: nosniff."),
+    "WEB-007": ("referrer-policy", "low", "Set a privacy-preserving Referrer-Policy."),
+    "WEB-008": ("permissions-policy", "low", "Set Permissions-Policy for unused browser features."),
 }
+FRAME_HEADERS = ("x-frame-options", "content-security-policy")
 
 
 def validate_public_target(url: str) -> str:
-    """Resolve and reject non-public targets to prevent SSRF from user-submitted URLs."""
+    """Reject non-public destinations before any network request (SSRF baseline)."""
     parsed = urlparse(url)
     if parsed.scheme not in {"http", "https"} or not parsed.hostname:
         raise ValueError("Only valid http:// or https:// URLs are accepted.")
     if parsed.username or parsed.password:
         raise ValueError("URLs containing embedded credentials are not accepted.")
+    if parsed.port and not 1 <= parsed.port <= 65535:
+        raise ValueError("Invalid target port.")
     host = parsed.hostname.rstrip(".").lower()
     try:
         addresses = {ipaddress.ip_address(host)}
@@ -41,95 +38,138 @@ def validate_public_target(url: str) -> str:
             addresses = {ipaddress.ip_address(row[4][0]) for row in records}
         except socket.gaierror as exc:
             raise ValueError("Target hostname could not be resolved.") from exc
-    if not addresses or any(not ip.is_global for ip in addresses):
+    if not addresses or any(not address.is_global for address in addresses):
         raise ValueError("Private, loopback, link-local, and reserved targets are blocked.")
     return host
 
 
-async def run_passive_checks(url: str) -> list[CheckResult]:
-    host = validate_public_target(url)
-    results: list[CheckResult] = []
+def _result(check_id: str, status: str, severity: str, evidence: str, remediation: str = "") -> dict:
+    return {
+        "check_id": check_id, "status": status, "severity": severity,
+        "evidence": evidence, "remediation": remediation,
+        "confidence": 0.9 if status in {"pass", "fail"} else 0.0,
+    }
+
+
+async def run_passive_checks(url: str) -> list[dict]:
+    validate_public_target(url)
     parsed = urlparse(url)
+    base = f"{parsed.scheme}://{parsed.netloc}"
+    results: list[dict] = []
 
-    if parsed.scheme == "https":
-        results.append(CheckResult(
-            check_id="WEB-001", status=CheckStatus.PASS,
-            severity=Severity.HIGH, evidence="Target URL uses HTTPS.",
-            confidence=1.0,
-        ))
-        try:
-            context = ssl.create_default_context()
-            await asyncio.to_thread(
-                lambda: context.wrap_socket(
-                    socket.create_connection((host, parsed.port or 443), timeout=TIMEOUT),
-                    server_hostname=host,
-                ).close()
-            )
-            results.append(CheckResult(
-                check_id="WEB-003", status=CheckStatus.PASS,
-                severity=Severity.HIGH,
-                evidence="TLS handshake and certificate validation succeeded.",
-                confidence=0.95,
-            ))
-        except (OSError, ssl.SSLError, TimeoutError) as exc:
-            results.append(CheckResult(
-                check_id="WEB-003", status=CheckStatus.FAIL,
-                severity=Severity.HIGH, evidence=f"TLS validation failed: {type(exc).__name__}",
-                remediation="Install a valid certificate and verify the complete certificate chain.",
-                confidence=0.95,
-            ))
-    else:
-        results.extend([
-            CheckResult(check_id="WEB-001", status=CheckStatus.FAIL, severity=Severity.HIGH,
-                        evidence="Target URL uses plain HTTP.",
-                        remediation="Enable HTTPS and redirect all HTTP traffic.", confidence=1.0),
-            CheckResult(check_id="WEB-003", status=CheckStatus.SKIPPED, severity=Severity.HIGH,
-                        evidence="TLS check skipped because the submitted URL is HTTP."),
-        ])
-
+    # A single, bounded GET request; redirects are deliberately not followed.
     try:
         async with httpx.AsyncClient(
             timeout=TIMEOUT, follow_redirects=False, verify=True,
-            headers={"User-Agent": USER_AGENT},
+            headers={"User-Agent": USER_AGENT}, trust_env=False,
         ) as client:
             response = await client.get(url)
-        headers = {key.lower(): value for key, value in response.headers.items()}
-        missing = [header for header in SECURITY_HEADERS if header not in headers]
-        results.append(CheckResult(
-            check_id="WEB-002",
-            status=CheckStatus.FAIL if missing else CheckStatus.PASS,
-            severity=Severity.MEDIUM,
-            evidence=("Missing headers: " + ", ".join(missing)) if missing
-                     else "All configured baseline response headers are present.",
-            remediation=" ".join(SECURITY_HEADERS[h] for h in missing),
-            confidence=0.9,
-        ))
     except httpx.HTTPError as exc:
-        results.append(CheckResult(
-            check_id="WEB-002", status=CheckStatus.ERROR,
-            severity=Severity.MEDIUM,
-            evidence=f"HTTP request failed: {type(exc).__name__}",
-            remediation="Verify the URL and inspect network/TLS connectivity.",
-            confidence=0.0,
+        return [_result("WEB-009", "error", "medium",
+                        f"Initial HTTP request failed: {type(exc).__name__}",
+                        "Verify DNS, network access, and TLS configuration.")]
+
+    headers = {key.lower(): value for key, value in response.headers.items()}
+    for check_id, (header, severity, fix) in HEADERS.items():
+        present = bool(headers.get(header))
+        results.append(_result(
+            check_id, "pass" if present else "fail", severity,
+            f"{header} is present." if present else f"{header} is missing.", "" if present else fix,
         ))
 
-    # Fetch only standard metadata paths; do not crawl or enumerate the application.
-    for check_id, path in [("WEB-004", "/.well-known/security.txt")]:
+    csp = headers.get("content-security-policy", "")
+    results.append(_result(
+        "WEB-009", "pass" if csp else "fail", "medium",
+        "Content-Security-Policy response header is present." if csp else "No Content-Security-Policy response header.",
+        "" if csp else "Define a restrictive CSP and test it in report-only mode before enforcement.",
+    ))
+
+    frame_protected = bool(headers.get("x-frame-options")) or "frame-ancestors" in csp.lower()
+    results.append(_result(
+        "WEB-010", "pass" if frame_protected else "fail", "medium",
+        "Frame embedding protection detected." if frame_protected else "No X-Frame-Options or CSP frame-ancestors directive detected.",
+        "" if frame_protected else "Set CSP frame-ancestors or an appropriate X-Frame-Options policy.",
+    ))
+
+    server_disclosure = bool(headers.get("server") or headers.get("x-powered-by"))
+    results.append(_result(
+        "WEB-011", "fail" if server_disclosure else "pass", "low",
+        "Server technology header disclosure detected." if server_disclosure else "No common server technology disclosure headers detected.",
+        "Remove or minimize Server and X-Powered-By response headers." if server_disclosure else "",
+    ))
+
+    content_type = headers.get("content-type", "").lower()
+    html_response = "text/html" in content_type
+    results.append(_result(
+        "WEB-012", "pass" if content_type else "fail", "low",
+        f"Response Content-Type: {content_type or 'missing'}.",
+        "Return an accurate Content-Type and X-Content-Type-Options: nosniff." if not content_type else "",
+    ))
+
+    cache_control = headers.get("cache-control", "").lower()
+    sensitive_cache = any(token in cache_control for token in ("no-store", "private"))
+    results.append(_result(
+        "WEB-013", "pass" if sensitive_cache else "not_applicable", "medium",
+        "Cache-Control includes private/no-store; content sensitivity cannot be inferred by this passive check."
+        if sensitive_cache else "No private/no-store directive detected; verify whether this response contains sensitive data.",
+        "Use Cache-Control: no-store for sensitive authenticated responses." if not sensitive_cache else "",
+    ))
+
+    cors = headers.get("access-control-allow-origin", "").strip()
+    cors_credentials = headers.get("access-control-allow-credentials", "").lower() == "true"
+    cors_risky = cors == "*" and cors_credentials
+    results.append(_result(
+        "WEB-014", "fail" if cors_risky else "pass", "high" if cors_risky else "low",
+        "Wildcard CORS origin combined with credentials detected." if cors_risky else
+        f"Access-Control-Allow-Origin: {cors or 'not present'}; credentialed wildcard combination not detected.",
+        "Use an explicit allowlist of trusted origins; never combine wildcard origin with credentials." if cors_risky else "",
+    ))
+
+    results.append(_result(
+        "WEB-015", "pass" if parsed.scheme == "https" else "fail", "high",
+        "Target URL uses HTTPS." if parsed.scheme == "https" else "Target URL uses plain HTTP.",
+        "" if parsed.scheme == "https" else "Enable HTTPS and redirect HTTP traffic.",
+    ))
+
+    location = headers.get("location")
+    redirect_status = response.status_code in {301, 302, 303, 307, 308}
+    results.append(_result(
+        "WEB-016", "not_applicable" if not redirect_status else "pass", "low",
+        "No redirect returned by the initial request." if not redirect_status else
+        f"Redirect response observed; destination was not followed: {location or 'Location header missing'}.",
+    ))
+
+    # Only a single standard disclosure file is requested. No crawling or path guessing.
+    try:
+        async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False, verify=True,
+                                     trust_env=False, headers={"User-Agent": USER_AGENT}) as client:
+            metadata = await client.get(f"{base}/.well-known/security.txt")
+        found = metadata.status_code == 200 and bool(metadata.text.strip())
+        results.append(_result(
+            "WEB-017", "pass" if found else "fail", "info",
+            "security.txt found at the standard path." if found else "No non-empty security.txt at the standard path.",
+            "" if found else "Publish a security.txt contact and vulnerability disclosure policy.",
+        ))
+    except httpx.HTTPError as exc:
+        results.append(_result("WEB-017", "error", "info",
+                               f"security.txt request failed: {type(exc).__name__}"))
+
+    if parsed.scheme == "https":
         try:
-            metadata_url = f"{parsed.scheme}://{parsed.netloc}{path}"
-            async with httpx.AsyncClient(timeout=TIMEOUT, follow_redirects=False) as client:
-                response = await client.get(metadata_url, headers={"User-Agent": USER_AGENT})
-            found = response.status_code == 200 and bool(response.text.strip())
-            results.append(CheckResult(
-                check_id=check_id,
-                status=CheckStatus.PASS if found else CheckStatus.SKIPPED,
-                severity=Severity.INFO,
-                evidence="security.txt found." if found else "No security.txt detected at the standard path.",
-                confidence=0.8,
-            ))
-        except httpx.HTTPError as exc:
-            results.append(CheckResult(
-                check_id=check_id, status=CheckStatus.ERROR, severity=Severity.INFO,
-                evidence=f"Metadata request failed: {type(exc).__name__}",
-            ))
+            context = ssl.create_default_context()
+            def verify_certificate():
+                with socket.create_connection((parsed.hostname, parsed.port or 443), timeout=TIMEOUT) as raw:
+                    with context.wrap_socket(raw, server_hostname=parsed.hostname):
+                        return True
+            await asyncio.to_thread(verify_certificate)
+            results.append(_result("WEB-018", "pass", "high",
+                                   "TLS handshake and certificate chain validation succeeded."))
+        except (OSError, ssl.SSLError, TimeoutError) as exc:
+            results.append(_result("WEB-018", "fail", "high",
+                                   f"TLS validation failed: {type(exc).__name__}",
+                                   "Install a valid certificate and verify the complete certificate chain."))
+    else:
+        results.append(_result("WEB-018", "not_applicable", "high",
+                               "TLS certificate check is not applicable to an HTTP URL."))
+
     return results
