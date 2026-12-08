@@ -7,17 +7,17 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 45 executable passive web, API, authentication, authorization-surface, HTML form, and file-upload configuration checks listed by `GET /api/v1/catalogue`.
+- 49 executable passive web, API, authentication, authorization-surface, HTML form, file-upload, database-disclosure, and cache-configuration checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. Input and file-upload checks inspect HTML form metadata only; they do not submit payloads, upload files, inspect local files, or prove server-side validation. Upload-form findings do not assess server-side file type validation, malware scanning, storage isolation, filename handling, or size limits. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
+Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. Input and file-upload checks inspect HTML form metadata only; they do not submit payloads, upload files, inspect local files, or prove server-side validation. Upload-form findings do not assess server-side file type validation, malware scanning, storage isolation, filename handling, or size limits. Database/cache checks inspect only response headers and a bounded error-body sample; they do not connect to databases, enumerate schemas, or prove that database credentials or data are protected. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Current passive web, API, form, and upload checks
+## Current passive web, API, form, upload, database, and cache checks
 
 | ID | Check |
 |---|---|
@@ -66,6 +66,10 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | FILE-046 | File upload form multipart encoding |
 | FILE-047 | Insecure file upload destination |
 | FILE-048 | Cross-origin file upload destination |
+| CACHE-049 | Shared caching of cookie-setting responses |
+| CACHE-050 | Cache policy on cookie-setting responses |
+| DB-051 | Database technology response header disclosure |
+| DB-052 | Database engine error disclosure |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
@@ -91,7 +95,7 @@ Open `http://127.0.0.1:8000/docs` for API documentation and `/health` for health
 
 1. Harden network egress and DNS pinning to close DNS-rebinding/SSRF gaps.
 2. Add deterministic scanner unit tests with mocked HTTP/TLS responses.
-3. Add more passive web, API, and file-handling configuration checks.
+3. Add more passive web, API, file-handling, database-disclosure, and cache-configuration checks.
 4. Add authenticated, user-approved repository and dependency analysis.
 5. Add isolated workers, persistent storage, accounts, frontend, report exports, and audit trails.
 6. Expand the catalogue incrementally toward 1,400 distinct, tested checks.
