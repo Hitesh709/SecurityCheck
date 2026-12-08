@@ -7,13 +7,13 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 41 executable passive web, API, authentication, authorization-surface, and HTML form checks listed by `GET /api/v1/catalogue`.
+- 45 executable passive web, API, authentication, authorization-surface, HTML form, and file-upload configuration checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. Input checks inspect HTML form metadata only; they do not submit payloads or prove server-side validation. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
+Authentication checks inspect only Set-Cookie attributes returned by the submitted endpoint; authorization-surface checks inspect only the submitted response status and headers, and do not establish whether object- or function-level access control is correct; they do not attempt logins, brute force, MFA bypass, password reset, token replay, or account enumeration. They are passive heuristics based on one response. Input and file-upload checks inspect HTML form metadata only; they do not submit payloads, upload files, inspect local files, or prove server-side validation. Upload-form findings do not assess server-side file type validation, malware scanning, storage isolation, filename handling, or size limits. API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
@@ -58,7 +58,14 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | AUTHZ-038 | WWW-Authenticate challenge on 401 |
 | AUTHZ-039 | Public caching of denial responses |
 | AUTHZ-040 | Public cache variation for auth context |
-| AUTHZ-041 | Risky advertised HTTP methods |\n| INP-042 | Password form using GET |\n| INP-043 | Password form insecure destination |\n| INP-044 | Cross-origin password form destination |
+| AUTHZ-041 | Risky advertised HTTP methods |
+| INP-042 | Password form using GET |
+| INP-043 | Password form insecure destination |
+| INP-044 | Cross-origin password form destination |
+| FILE-045 | File upload form uses POST |
+| FILE-046 | File upload form multipart encoding |
+| FILE-047 | Insecure file upload destination |
+| FILE-048 | Cross-origin file upload destination |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
@@ -84,7 +91,7 @@ Open `http://127.0.0.1:8000/docs` for API documentation and `/health` for health
 
 1. Harden network egress and DNS pinning to close DNS-rebinding/SSRF gaps.
 2. Add deterministic scanner unit tests with mocked HTTP/TLS responses.
-3. Add more passive web checks and API configuration checks.
+3. Add more passive web, API, and file-handling configuration checks.
 4. Add authenticated, user-approved repository and dependency analysis.
 5. Add isolated workers, persistent storage, accounts, frontend, report exports, and audit trails.
 6. Expand the catalogue incrementally toward 1,400 distinct, tested checks.
