@@ -37,6 +37,11 @@ _ROWS = [
     ("AUTH-034", "__Secure- cookie prefix rule", "authentication", "high", "Check Secure on cookies using the __Secure- prefix."),
     ("AUTH-035", "Duplicate cookie names", "authentication", "medium", "Flag duplicate Set-Cookie names that may cause ambiguous handling."),
     ("AUTH-036", "Session establishment cache policy", "authentication", "medium", "Check private/no-store cache directives when a session-like cookie is set."),
+    ("AUTHZ-037", "Access-denial response recognition", "authorization", "info", "Record whether the submitted endpoint returned HTTP 401 or 403; this is not proof of access-control correctness."),
+    ("AUTHZ-038", "WWW-Authenticate challenge on 401", "authorization", "low", "Check for a challenge header on HTTP 401 responses."),
+    ("AUTHZ-039", "Public caching of denial responses", "authorization", "medium", "Flag public Cache-Control on HTTP 401/403 responses."),
+    ("AUTHZ-040", "Public cache variation for auth context", "authorization", "medium", "Flag public caching of responses advertising authentication context without Vary: Authorization/Cookie."),
+    ("AUTHZ-041", "Risky advertised HTTP methods", "authorization", "medium", "Flag TRACE or CONNECT in the Allow response header."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
