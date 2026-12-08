@@ -1,7 +1,7 @@
 from __future__ import annotations
 
 import asyncio
-from http.cookies import SimpleCookie
+from http.cookies import CookieError, SimpleCookie
 import ipaddress
 import socket
 import ssl
@@ -32,7 +32,7 @@ def _parse_set_cookies(raw_headers: list[str]) -> list[dict[str, str | bool]]:
         cookie = SimpleCookie()
         try:
             cookie.load(raw_header)
-        except (TypeError, ValueError):
+        except (CookieError, TypeError, ValueError):
             continue
         for name, morsel in cookie.items():
             parsed.append({
@@ -276,7 +276,7 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
     if cookies:
         insecure_cookies = [str(cookie["name"]) for cookie in cookies if not cookie["secure"]]
         results.append(_result(
-            "AUTH-029", "fail" if insecure_cookies and parsed.scheme == "https" else "pass",
+            "AUTH-029", ("not_applicable" if parsed.scheme != "https" else ("fail" if insecure_cookies else "pass")),
             "high", f"Cookies missing Secure: {', '.join(insecure_cookies) or 'none'}.",
             "Set Secure on cookies served over HTTPS." if insecure_cookies and parsed.scheme == "https" else "",
         ))
