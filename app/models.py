@@ -66,6 +66,10 @@ class PrivacyAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=200_000)
 
 
+class OperationsAnalysisRequest(BaseModel):
+    content: str = Field(min_length=1, max_length=200_000)
+
+
 class AssessmentCreate(BaseModel):
     asset_id: str
     mode: str = Field(default="passive", pattern="^(passive|safe_active)$")
