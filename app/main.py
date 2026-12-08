@@ -9,7 +9,10 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.catalogue import catalogue_summary, get_catalogue
 from app.code_checks import analyze_source
 from app.dependency_checks import analyze_manifest
-from app.models import Assessment, AssessmentCreate, Asset, AssetCreate, DependencyAnalysisRequest, SourceAnalysisRequest
+from app.models import (
+    Assessment, AssessmentCreate, Asset, AssetCreate,
+    DependencyAnalysisRequest, SourceAnalysisRequest,
+)
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
 
