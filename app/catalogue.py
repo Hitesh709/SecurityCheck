@@ -2,73 +2,48 @@ from __future__ import annotations
 
 from app.models import CheckDefinition, Severity
 
-# Initial checks are deliberately honest: implemented=True only where scanner.py
-# contains corresponding executable logic. Remaining catalogue entries are roadmap
-# definitions and are never reported as completed tests.
-INITIAL_CHECKS = [
-    CheckDefinition(
-        id="WEB-001",
-        title="HTTPS scheme",
-        category="transport",
-        description="Confirm the submitted target uses HTTPS.",
-        severity=Severity.HIGH,
-        implemented=True,
-        remediation="Serve the application over HTTPS and redirect HTTP to HTTPS.",
-    ),
-    CheckDefinition(
-        id="WEB-002",
-        title="HTTP security headers",
-        category="headers",
-        description="Inspect common browser security response headers.",
-        severity=Severity.MEDIUM,
-        implemented=True,
-        remediation="Set suitable CSP, HSTS, X-Content-Type-Options, Referrer-Policy and frame protections.",
-    ),
-    CheckDefinition(
-        id="WEB-003",
-        title="TLS certificate validation",
-        category="transport",
-        description="Verify that the TLS certificate validates successfully.",
-        severity=Severity.HIGH,
-        implemented=True,
-        remediation="Renew or replace invalid, expired, or untrusted certificates.",
-    ),
-    CheckDefinition(
-        id="WEB-004",
-        title="Robots and security.txt presence",
-        category="discovery",
-        description="Check for standard public metadata files without crawling.",
-        severity=Severity.INFO,
-        implemented=True,
-        remediation="Publish an accurate security.txt contact and disclosure policy where appropriate.",
-    ),
+# Only checks with matching executable logic in scanner.py are marked implemented.
+_ROWS = [
+    ("WEB-002", "Content security policy header", "headers", "medium", "Inspect CSP response header."),
+    ("WEB-005", "HTTP strict transport security header", "transport", "high", "Inspect HSTS response header."),
+    ("WEB-006", "MIME sniffing protection header", "headers", "low", "Inspect X-Content-Type-Options."),
+    ("WEB-007", "Referrer policy header", "privacy", "low", "Inspect Referrer-Policy."),
+    ("WEB-008", "Permissions policy header", "headers", "low", "Inspect Permissions-Policy."),
+    ("WEB-009", "Content security policy baseline", "headers", "medium", "Check presence of a CSP policy."),
+    ("WEB-010", "Clickjacking protection header", "headers", "medium", "Check X-Frame-Options or CSP frame-ancestors."),
+    ("WEB-011", "Server technology disclosure", "information_disclosure", "low", "Inspect Server and X-Powered-By."),
+    ("WEB-012", "Response content type present", "headers", "low", "Check response Content-Type."),
+    ("WEB-013", "Sensitive response cache directive", "cache", "medium", "Inspect Cache-Control for private/no-store."),
+    ("WEB-014", "Credentialed wildcard CORS", "api", "high", "Check wildcard origin combined with credentials."),
+    ("WEB-015", "HTTPS scheme", "transport", "high", "Check submitted target scheme."),
+    ("WEB-016", "Redirect response handling", "transport", "low", "Observe redirect without following it."),
+    ("WEB-017", "security.txt presence", "disclosure", "info", "Request only the standard security.txt path."),
+    ("WEB-018", "TLS certificate validation", "transport", "high", "Validate TLS handshake and certificate chain."),
 ]
 
-ROADMAP_CATEGORIES = {
-    "web": 180,
-    "api": 160,
-    "authentication": 100,
-    "authorization": 90,
-    "headers_tls": 80,
-    "cookies_sessions": 70,
-    "input_validation": 100,
-    "dependencies": 80,
-    "source_code": 70,
-    "cloud_configuration": 70,
-    "privacy": 40,
-    "operations": 40,
-}
-
-
 def get_catalogue() -> list[CheckDefinition]:
-    return INITIAL_CHECKS.copy()
-
+    return [
+        CheckDefinition(
+            id=check_id, title=title, category=category,
+            description=description, severity=Severity(severity),
+            mode="passive", implemented=True,
+            remediation="Review the evidence and apply the recommended secure configuration.",
+        )
+        for check_id, title, category, severity, description in _ROWS
+    ]
 
 def catalogue_summary() -> dict:
     return {
-        "implemented": sum(check.implemented for check in INITIAL_CHECKS),
-        "defined": len(INITIAL_CHECKS),
-        "target": 1000,
-        "roadmap_categories": ROADMAP_CATEGORIES,
-        "note": "Roadmap counts are planning targets, not implemented checks. Only executable checks are listed as implemented.",
+        "implemented": len(_ROWS),
+        "defined": len(_ROWS),
+        "target": 1400,
+        "roadmap_categories": {
+            "web_and_transport": 180, "api": 160, "authentication": 100,
+            "authorization": 90, "cookies_and_sessions": 70, "input_and_output": 100,
+            "file_handling": 60, "database_and_cache": 80, "source_code": 70,
+            "dependencies_and_supply_chain": 80, "cloud_and_infrastructure": 140,
+            "mobile": 80, "privacy": 60, "operations_and_monitoring": 90,
+            "email_and_dns": 40,
+        },
+        "note": "Only checks with executable scanner logic are counted as implemented. Remaining catalogue entries are roadmap work.",
     }
