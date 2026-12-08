@@ -45,6 +45,10 @@ _ROWS = [
     ("INP-042", "Password form using GET", "input_validation", "high", "Flag password forms that use GET or omit the method (HTML defaults to GET)."),
     ("INP-043", "Password form insecure destination", "input_validation", "high", "Flag password forms on HTTPS pages that submit to a non-HTTPS destination."),
     ("INP-044", "Cross-origin password form destination", "input_validation", "medium", "Flag password forms that submit to a different host for explicit review."),
+    ("FILE-045", "File upload form uses POST", "file_handling", "high", "Flag file-input forms using GET or omitting the method (HTML defaults to GET)."),
+    ("FILE-046", "File upload form multipart encoding", "file_handling", "medium", "Check that file-input forms declare enctype=multipart/form-data."),
+    ("FILE-047", "Insecure file upload destination", "file_handling", "high", "Flag file-input forms on HTTPS pages that submit to a non-HTTPS destination."),
+    ("FILE-048", "Cross-origin file upload destination", "file_handling", "medium", "Flag file-input forms that submit to a different host for explicit review."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
