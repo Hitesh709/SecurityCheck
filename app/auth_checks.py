@@ -51,7 +51,7 @@ def analyze_auth_config(filename: str, content: str) -> list[CheckResult]:
             hits["AUTH-126"].append(number)
         if re.search(r"(?i)(?:verify_(?:iss|aud)|validate_(?:issuer|audience))\s*[:=]\s*(?:false|0|off|no)\b", line):
             hits["AUTH-127"].append(number)
-        if re.search(r"(?i)(?:jwt[_-]?(?:secret|key)|secret[_-]?key)\s*[:=]\s*['"][^'"]{8,}['"]", line) and not re.search(r"(?i)(?:getenv|environ|secretmanager|vault|secret_ref|secretref)", line):
+        if re.search(r"""(?i)(?:jwt[_-]?(?:secret|key)|secret[_-]?key)\s*[:=]\s*['"][^'"]{8,}['"]""", line) and not re.search(r"(?i)(?:getenv|environ|secretmanager|vault|secret_ref|secretref)", line):
             hits["AUTH-128"].append(number)
         if re.search(r"(?i)(?:md5|sha1)\s*\(", line) and re.search(r"(?i)(?:password|passwd|pwd)", line):
             hits["AUTH-129"].append(number)
