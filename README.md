@@ -7,7 +7,7 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 49 executable passive checks across web, API, authentication, authorization surfaces, forms, uploads, and database/cache responses, plus 8 bounded static source-code checks and 8 static dependency-manifest checks.
+- 49 executable passive web/API/authentication/form/upload/database/cache checks, plus 8 static source-code checks, 8 dependency-manifest checks, 8 cloud-configuration checks, 8 mobile-manifest checks, and 8 privacy-content checks.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
