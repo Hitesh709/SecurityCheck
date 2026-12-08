@@ -62,9 +62,9 @@ def analyze_ci_cd_workflow(filename: str, content: str) -> list[CheckResult]:
             matches["CICD-111"].append(number)
         if re.search(r"(?i)^\s* persist-credentials\s*:\s*true\b|^\s*persist-credentials\s*:\s*true\b", line):
             matches["CICD-112"].append(number)
-        if in_run and re.search(r"\$\{\{\s*secrets\.", line, re.I):
+        if in_run and re.search(r"\$\{\{\s*secrets\.", line, re.IGNORECASE):
             matches["CICD-113"].append(number)
-        if in_run and re.search(r"\$\{\{\s*github\.event\.(?:issue\.(?:title|body)|comment\.body|pull_request\.(?:title|body))", line, re.I):
+        if in_run and re.search(r"\$\{\{\s*github\.event\.(?:issue\.(?:title|body)|comment\.body|pull_request\.(?:title|body))", line, re.IGNORECASE):
             matches["CICD-114"].append(number)
         if re.search(r"(?i)runs-on\s*:\s*.*self-hosted", line):
             matches["CICD-115"].append(number)
