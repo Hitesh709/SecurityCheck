@@ -53,6 +53,14 @@ _ROWS = [
     ("CACHE-050", "Cache policy on cookie-setting responses", "database_and_cache", "medium", "Check that responses setting cookies declare private or no-store caching."),
     ("DB-051", "Database technology response header disclosure", "database_and_cache", "low", "Flag database-related response headers that may disclose product or version details."),
     ("DB-052", "Database engine error disclosure", "database_and_cache", "high", "Inspect HTTP error bodies for a limited set of database-engine error signatures."),
+    ("CODE-053", "Possible hard-coded credential", "source_code", "high", "Search supplied source text for credential-like literal assignments."),
+    ("CODE-054", "TLS certificate verification disabled", "source_code", "high", "Search supplied source text for common disabled TLS verification options."),
+    ("CODE-055", "Dynamic code execution primitive", "source_code", "medium", "Search supplied source text for eval and exec calls."),
+    ("CODE-056", "Shell command execution pattern", "source_code", "high", "Search supplied source text for shell=True and os.system calls."),
+    ("CODE-057", "Potentially unsafe deserialization", "source_code", "high", "Search supplied source text for pickle and yaml unsafe loading calls."),
+    ("CODE-058", "Potential SQL string interpolation", "source_code", "medium", "Search supplied source text for common interpolated SQL execute patterns."),
+    ("CODE-059", "Weak cryptographic hash primitive", "source_code", "medium", "Search supplied source text for MD5 and SHA-1 calls."),
+    ("CODE-060", "Debug mode enabled in source", "source_code", "low", "Search supplied source text for debug=True assignments."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -60,7 +68,7 @@ def get_catalogue() -> list[CheckDefinition]:
         CheckDefinition(
             id=check_id, title=title, category=category,
             description=description, severity=Severity(severity),
-            mode="passive", implemented=True,
+            mode="static" if category == "source_code" else "passive", implemented=True,
             remediation="Review the evidence and apply the recommended secure configuration.",
         )
         for check_id, title, category, severity, description in _ROWS
