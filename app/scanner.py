@@ -78,10 +78,15 @@ async def run_passive_checks(url: str) -> list[CheckResult]:
         ))
 
     csp = headers.get("content-security-policy", "")
+    csp_lower = csp.lower()
+    unsafe_csp = any(token in csp_lower for token in ("'unsafe-inline'", "'unsafe-eval'", "*"))
     results.append(_result(
-        "WEB-009", "pass" if csp else "fail", "medium",
-        "Content-Security-Policy response header is present." if csp else "No Content-Security-Policy response header.",
-        "" if csp else "Define a restrictive CSP and test it in report-only mode before enforcement.",
+        "WEB-009", "fail" if unsafe_csp else ("pass" if csp else "not_applicable"), "medium",
+        "CSP contains broad or unsafe source expressions." if unsafe_csp else
+        ("CSP is present without the basic unsafe-source patterns checked here." if csp else
+         "CSP is absent; this separate policy-quality check cannot be evaluated."),
+        "Remove unsafe-inline, unsafe-eval and broad wildcard sources; prefer nonces or hashes."
+        if unsafe_csp else "",
     ))
 
     frame_protected = bool(headers.get("x-frame-options")) or "frame-ancestors" in csp.lower()
