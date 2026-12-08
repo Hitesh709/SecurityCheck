@@ -47,6 +47,11 @@ class SourceAnalysisRequest(BaseModel):
     source: str = Field(min_length=1, max_length=200_000)
 
 
+class DependencyAnalysisRequest(BaseModel):
+    filename: str = Field(min_length=1, max_length=120)
+    content: str = Field(min_length=1, max_length=200_000)
+
+
 class AssessmentCreate(BaseModel):
     asset_id: str
     mode: str = Field(default="passive", pattern="^(passive|safe_active)$")
