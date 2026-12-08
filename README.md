@@ -7,13 +7,13 @@ SecurityCheck is an authorization-first application security assessment platform
 ## Current implementation
 
 - FastAPI backend with asset registration and explicit authorization-reference matching.
-- 15 executable passive web checks listed by `GET /api/v1/catalogue`.
+- 25 executable passive web checks listed by `GET /api/v1/catalogue`.
 - Evidence, severity, remediation, confidence, and result status for each check.
 - Score excludes errored, skipped, and not-applicable checks; coverage is displayed separately.
 - SSRF baseline blocks non-public DNS/IP destinations and embedded URL credentials.
 - GitHub Actions CI runs Ruff and pytest.
 
-The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
+API checks are passive heuristics based on the single submitted endpoint response. They do not prove exploitability; error-body checks use a small marker list and may miss framework-specific disclosures.\n\nThe 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
 ## Current passive web checks
 
@@ -34,6 +34,16 @@ The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A 
 | WEB-016 | Redirect observed without following it |
 | WEB-017 | Standard security.txt presence |
 | WEB-018 | TLS certificate chain validation |
+| API-019 | JSON API response media type |
+| API-020 | Null-origin CORS trust |
+| API-021 | Wildcard CORS origin policy |
+| API-022 | Credentialed CORS configuration |
+| API-023 | Risky CORS methods |
+| API-024 | Wildcard CORS request headers |
+| API-025 | Sensitive exposed response headers |
+| API-026 | Public caching of JSON API responses |
+| API-027 | Stack trace leakage in error response |
+| API-028 | Debug detail leakage in error response |
 
 Some checks are heuristic indicators. For example, a public landing page may not need private cache directives, and a missing header is not always exploitable. Findings must be reviewed in context.
 
