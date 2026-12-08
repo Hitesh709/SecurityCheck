@@ -17,7 +17,7 @@ Authentication checks inspect only Set-Cookie attributes returned by the submitt
 
 The 1,400-entry CSV is a **planning catalogue**, not 1,400 implemented tests. A check is counted as implemented only when executable logic and tests exist. Do not advertise the roadmap count as scan coverage.
 
-## Current passive web, API, and form checks
+## Current passive web, API, form, and upload checks
 
 | ID | Check |
 |---|---|
