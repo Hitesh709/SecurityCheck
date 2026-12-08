@@ -16,10 +16,10 @@ from app.email_dns_checks import analyze_email_dns
 from app.mobile_checks import analyze_mobile_config
 from app.models import (
     Assessment,
-    AuthAnalysisRequest,
     AssessmentCreate,
     Asset,
     AssetCreate,
+    AuthAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
