@@ -57,6 +57,40 @@ def now() -> str:
     return datetime.now(UTC).isoformat()
 
 
+@app.get("/", include_in_schema=False)
+async def homepage():
+    """Simple landing page for the SecurityCheck API and static scanner."""
+    from fastapi.responses import HTMLResponse
+
+    return HTMLResponse("""<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>SecurityCheck | Application Security Scanner</title>
+<style>
+:root{color-scheme:dark;--bg:#0b1020;--panel:#131c32;--line:#283653;--text:#eef3ff;--muted:#aab8d2;--accent:#61e6bd}
+*{box-sizing:border-box}body{margin:0;font:16px system-ui,Segoe UI,sans-serif;background:radial-gradient(circle at 80% 0,#1c3152,var(--bg) 45%);color:var(--text)}
+main{max-width:980px;margin:0 auto;padding:48px 22px}header{display:flex;align-items:center;gap:12px;font-weight:750;font-size:20px}.logo{background:var(--accent);color:#071a17;border-radius:12px;padding:10px;font-weight:900}
+.hero{padding:64px 0 36px}.tag{color:var(--accent);font-weight:700;letter-spacing:.08em;text-transform:uppercase;font-size:13px}h1{font-size:clamp(36px,6vw,60px);line-height:1.06;margin:14px 0}p{color:var(--muted);line-height:1.65;max-width:720px}.actions{display:flex;gap:12px;flex-wrap:wrap;margin:26px 0}.btn{display:inline-block;padding:12px 18px;border-radius:10px;text-decoration:none;font-weight:700;background:var(--accent);color:#081a17}.btn.secondary{background:var(--panel);color:var(--text);border:1px solid var(--line)}.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:14px;margin:26px 0}.card{background:#111a2d;border:1px solid var(--line);border-radius:15px;padding:20px}.card h2{font-size:18px;margin:0 0 8px}.card p{font-size:14px;margin:0}.status{display:inline-flex;align-items:center;gap:8px;color:var(--accent);font-size:14px}.dot{width:8px;height:8px;background:var(--accent);border-radius:50%}footer{border-top:1px solid var(--line);margin-top:36px;padding-top:20px;color:var(--muted);font-size:13px}a{color:var(--accent)}
+</style>
+</head>
+<body><main>
+<header><span class="logo">SC</span> SecurityCheck <span style="color:#aab8d2;font-weight:500">Application Security Scanner</span></header>
+<section class="hero"><div class="tag">Static security analysis · API-first</div>
+<h1>Find security risks.<br>Build with confidence.</h1>
+<p>SecurityCheck offers a growing catalogue of application security checks and analysis endpoints for source snippets, dependency manifests, cloud and mobile configuration, CI/CD workflows, OpenAPI documents, authentication settings, and more.</p>
+<div class="actions"><a class="btn" href="/docs">Open API Scanner Docs ↗</a><a class="btn secondary" href="/api/v1/catalogue">Browse Security Checks</a><a class="btn secondary" href="/health">Service Health</a></div>
+<div class="status"><span class="dot"></span> API service online</div></section>
+<section class="grid">
+<div class="card"><h2>Source & Dependencies</h2><p>Static heuristics for code snippets and dependency manifests. No submitted code is executed.</p></div>
+<div class="card"><h2>Cloud, Mobile & CI/CD</h2><p>Review configuration text for common security misconfigurations and risky workflow patterns.</p></div>
+<div class="card"><h2>API & Authentication</h2><p>Inspect OpenAPI documents and supplied JWT/session/password-auth configuration for potential weaknesses.</p></div>
+<div class="card"><h2>Authorized Assessments</h2><p>Assessment APIs require explicit authorization. Use only assets you own or have permission to test.</p></div>
+</section>
+<footer>SecurityCheck · API-first preview · Static checks are heuristic and do not replace a full professional security assessment.</footer>
+</main></body></html>""")
+
+
 @app.get("/health")
 async def health():
     return {"status": "ok", "service": "SecurityCheck"}
