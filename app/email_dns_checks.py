@@ -59,7 +59,7 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
             CheckStatus.FAIL if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else CheckStatus.PASS,
             Severity.HIGH,
             "SPF uses a permissive +all or ?all mechanism." if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else "No permissive SPF +all or ?all mechanism detected.",
-            "Use a deliberate restrictive SPF ending such as -all or ~all after validating every legitimate sender.",
+            CheckStatus.FAIL if spf and re.search(r"""(?i)(?:^|[\s"'])[+?]all(?:[\s"';]|$)""", " ".join(spf)) else CheckStatus.PASS,
         ),
         _result(
             "EMAIL-105",
@@ -73,7 +73,7 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
             CheckStatus.FAIL if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else CheckStatus.PASS,
             Severity.MEDIUM,
             "DMARC policy is p=none (monitoring only)." if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else "No p=none DMARC policy detected.",
-            "After reviewing aggregate reports and aligning legitimate senders, consider moving gradually to quarantine or reject.",
+            CheckStatus.FAIL if dmarc and re.search(r"""(?i)(?:^|[;\s"'])p\s*=\s*none(?:[;\s"']|$)""", " ".join(dmarc)) else CheckStatus.PASS,
         ),
         _result(
             "EMAIL-107",
