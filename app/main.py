@@ -8,8 +8,6 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth_checks import analyze_auth_config
 from app.authorization_checks import analyze_authorization_config
-from app.rate_limit_checks import analyze_rate_limit_config
-from app.ssrf_checks import analyze_ssrf_config
 from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
@@ -24,8 +22,6 @@ from app.models import (
     AssetCreate,
     AuthAnalysisRequest,
     AuthorizationAnalysisRequest,
-    RateLimitAnalysisRequest,
-    SsrfAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
@@ -34,13 +30,17 @@ from app.models import (
     OpenApiAnalysisRequest,
     OperationsAnalysisRequest,
     PrivacyAnalysisRequest,
+    RateLimitAnalysisRequest,
     SourceAnalysisRequest,
+    SsrfAnalysisRequest,
 )
 from app.openapi_checks import analyze_openapi_spec
 from app.operations_checks import analyze_operations_config
 from app.privacy_checks import analyze_privacy_content
+from app.rate_limit_checks import analyze_rate_limit_config
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
+from app.ssrf_checks import analyze_ssrf_config
 
 app = FastAPI(
     title="SecurityCheck API",
