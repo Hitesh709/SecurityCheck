@@ -141,6 +141,14 @@ _ROWS = [
     ("AUTHZ-138", "Wildcard or permissive role policy detected", "authorization", "high", "Flag allow-all or wildcard role/permission policy patterns."),
     ("AUTHZ-139", "Tenant boundary may be disabled or omitted", "authorization", "critical", "Flag explicit disabled tenant/org scoping configuration."),
     ("AUTHZ-140", "Sensitive handler has no visible access-control marker", "authorization", "medium", "Flag sensitive endpoint patterns without visible access-control markers for manual review."),
+    ("RATE-141", "Rate limit appears disabled or absent", "api_abuse", "high", "Review disabled/missing server-side throttling on sensitive and expensive routes."),
+    ("RATE-142", "Authentication or OTP endpoint may lack throttling", "api_abuse", "critical", "Review throttling and abuse controls on login, OTP, password reset, and recovery flows."),
+    ("RATE-143", "Unbounded request or upload size", "resource_exhaustion", "high", "Review request body, upload, and decompression size caps."),
+    ("RATE-144", "Expensive operation may lack concurrency or timeout limits", "resource_exhaustion", "high", "Review concurrency, execution time, queue depth, and cancellation bounds."),
+    ("RATE-145", "Pagination or batch operation may allow unbounded results", "api_abuse", "medium", "Review server-enforced maximum page size and batch cardinality."),
+    ("RATE-146", "Resource-intensive parser or regex may risk exhaustion", "resource_exhaustion", "high", "Review safe parsers, bounded input, and execution budgets for untrusted input."),
+    ("RATE-147", "Retry behavior may amplify load", "resource_exhaustion", "medium", "Review retry caps, exponential backoff, jitter, retry budgets, and circuit breakers."),
+    ("RATE-148", "Rate limiting may trust spoofable client IP headers", "api_abuse", "high", "Trust forwarded client IP headers only behind explicitly configured trusted proxies."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -158,6 +166,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
                 else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
+                else "rate_limit_static" if check_id.startswith("RATE-") and int(check_id.split("-")[1]) >= 141
                 else "authorization_static" if check_id.startswith("AUTHZ-") and int(check_id.split("-")[1]) >= 133
                 else "openapi_static" if check_id.startswith("API-") and int(check_id.split("-")[1]) >= 117
                 else "passive"
