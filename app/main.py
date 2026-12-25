@@ -428,30 +428,6 @@ async def headers_analysis(payload: HeadersAnalysisRequest):
         raise HTTPException(400, str(exc)) from exc
     return {"mode":"headers_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static header and browser-policy text heuristics only; no website is contacted and actual response behavior is not verified."}
 
-@app.post("/api/v1/secrets-analysis")
-async def secrets_analysis(payload: SecretsAnalysisRequest):
-    try:
-        results = analyze_secrets_config(payload.filename, payload.content)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"mode":"secrets_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static secret-handling heuristics only; no secrets are validated, stored, transmitted, or changed. Use redacted samples."}
-
-@app.post("/api/v1/crypto-analysis")
-async def crypto_analysis(payload: CryptoAnalysisRequest):
-    try:
-        results = analyze_crypto_config(payload.filename, payload.content)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"mode":"crypto_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static cryptography configuration heuristics only; no cryptographic operations, credentials, or remote systems are tested."}
-
-@app.post("/api/v1/headers-analysis")
-async def headers_analysis(payload: HeadersAnalysisRequest):
-    try:
-        results = analyze_headers_config(payload.content)
-    except ValueError as exc:
-        raise HTTPException(400, str(exc)) from exc
-    return {"mode":"headers_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static header and browser-policy text heuristics only; no website is contacted and actual response behavior is not verified."}
-
 @app.post("/api/v1/input-validation-analysis")
 async def input_validation_analysis(payload: InputValidationAnalysisRequest):
     try:
