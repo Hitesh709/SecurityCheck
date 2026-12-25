@@ -205,3 +205,9 @@ This is an early development build, not a penetration-testing suite, certificati
 | EMAIL-106 | DMARC monitoring-only policy |
 | EMAIL-107 | DKIM selector record present |
 | EMAIL-108 | Email authentication result failures |
+
+## Phase 20 — API abuse protection and resource-exhaustion analysis
+
+`POST /api/v1/rate-limit-analysis` accepts source/config text up to 200,000 characters and runs eight bounded static heuristics (RATE-141–RATE-148) for rate limiting, authentication throttling, request/upload bounds, concurrency/timeouts, pagination/batch caps, untrusted-input parsing, retry amplification, and forwarded-IP trust.
+
+This endpoint does not generate traffic, load-test or attack live endpoints, contact infrastructure, or change settings. It is a line-pattern heuristic that may miss alternate syntax or flag safe code. Findings need manual review; a clean result is not proof of resilience. Production controls should be enforced at app, gateway/CDN, and infrastructure layers and validated with authorized testing.
