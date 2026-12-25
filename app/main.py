@@ -7,6 +7,7 @@ from fastapi import FastAPI, HTTPException
 from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth_checks import analyze_auth_config
+from app.authorization_checks import analyze_authorization_config
 from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
@@ -20,6 +21,7 @@ from app.models import (
     Asset,
     AssetCreate,
     AuthAnalysisRequest,
+    AuthorizationAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
@@ -251,6 +253,22 @@ async def auth_analysis(payload: AuthAnalysisRequest):
         "notice": "Static authentication source/configuration heuristics only; no login, credential validation, token replay, account access, or live settings changes are performed.",
     }
 
+
+
+
+@app.post("/api/v1/authorization-analysis")
+async def authorization_analysis(payload: AuthorizationAnalysisRequest):
+    """Inspect supplied authorization source/config text using bounded static heuristics."""
+    try:
+        results = analyze_authorization_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "authorization_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static authorization/RBAC/IDOR heuristics only; no login, object access, role changes, or live requests are performed. Findings do not prove exploitability or correctness.",
+    }
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
 async def create_asset(payload: AssetCreate):
