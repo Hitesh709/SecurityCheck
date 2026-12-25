@@ -9,6 +9,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.auth_checks import analyze_auth_config
 from app.authorization_checks import analyze_authorization_config
 from app.rate_limit_checks import analyze_rate_limit_config
+from app.ssrf_checks import analyze_ssrf_config
 from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
@@ -24,6 +25,7 @@ from app.models import (
     AuthAnalysisRequest,
     AuthorizationAnalysisRequest,
     RateLimitAnalysisRequest,
+    SsrfAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
@@ -377,4 +379,19 @@ async def assessment_report(assessment_id: str):
             if result.status in {"fail", "error"}
         ],
         "notice": "This automated assessment is not a penetration test, certification, or guarantee of security.",
+    }
+
+
+@app.post("/api/v1/ssrf-analysis")
+async def ssrf_analysis(payload: SsrfAnalysisRequest):
+    """Review supplied source/config text for SSRF risks without making requests."""
+    try:
+        results = analyze_ssrf_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "ssrf_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Passive SSRF source/config heuristics only; no URLs are fetched, DNS is not queried, and no services or settings are changed.",
     }
