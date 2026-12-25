@@ -37,7 +37,7 @@ def analyze_secrets_config(filename: str, content: str) -> list[CheckResult]:
     lines = content.splitlines()
     results = []
     for cid, pattern in _PATTERNS.items():
-        hits = [i for i, line in enumerate(lines, 1) if not line.lstrip().startswith(("#", "//", ";")) and re.search(pattern, line, re.I)]
+        hits = [i for i, line in enumerate(lines, 1) if not line.lstrip().startswith(("#", "//", ";")) and re.search(pattern, line, re.IGNORECASE)]
         _, severity, fix = _RULES[cid]
         results.append(CheckResult(check_id=cid, status=CheckStatus.FAIL if hits else CheckStatus.PASS, severity=severity, evidence=f"Potential indicator on line(s): {', '.join(map(str, hits[:20]))}." if hits else "No matching risky pattern found; this does not prove secrets are safe.", remediation=fix, confidence=0.55 if hits else 0.3))
     return results
