@@ -211,6 +211,16 @@ _ROWS = [
     ("HDR-180", "Mixed-content or insecure resource URL indicator", "browser_headers", "high", "Serve resources over HTTPS."),
 
 
+    ("INPUT-181", "Untrusted input may reach SQL query construction", "input_validation", "critical", "Use parameterized SQL queries and safe query builders."),
+    ("INPUT-182", "Untrusted input may reach shell command execution", "input_validation", "critical", "Avoid shell execution; use fixed executables and validated argument arrays."),
+    ("INPUT-183", "Untrusted input may reach HTML or script output", "input_validation", "high", "Use context-aware output encoding and safe DOM APIs."),
+    ("INPUT-184", "Path input may permit traversal outside intended directory", "input_validation", "high", "Normalize paths and verify resolved paths remain inside allowed base."),
+    ("INPUT-185", "Deserialization of untrusted data may be unsafe", "input_validation", "critical", "Use safe parsers and avoid attacker-controlled object deserialization."),
+    ("INPUT-186", "Input validation may be missing or permissive", "input_validation", "medium", "Validate type, length, range, format, and business rules server-side."),
+    ("INPUT-187", "Regular expression may risk catastrophic backtracking", "input_validation", "high", "Use bounded inputs and safe, linear-time regex patterns."),
+    ("INPUT-188", "File upload validation may trust client-provided metadata", "input_validation", "high", "Validate file contents server-side, cap size, scan, randomize names, and isolate storage."),
+
+
 def get_catalogue() -> list[CheckDefinition]:
     return [
         CheckDefinition(
@@ -226,6 +236,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
                 else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
+                else "input_validation_static" if check_id.startswith("INPUT-") and int(check_id.split("-")[1]) >= 181
                 else "headers_static" if check_id.startswith("HDR-") and int(check_id.split("-")[1]) >= 173
                 else "crypto_static" if check_id.startswith("CRYPTO-") and int(check_id.split("-")[1]) >= 165
                 else "secrets_static" if check_id.startswith("SECR-") and int(check_id.split("-")[1]) >= 157
