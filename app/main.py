@@ -12,8 +12,10 @@ from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
 from app.code_checks import analyze_source
+from app.crypto_checks import analyze_crypto_config
 from app.dependency_checks import analyze_manifest
 from app.email_dns_checks import analyze_email_dns
+from app.headers_checks import analyze_headers_config
 from app.mobile_checks import analyze_mobile_config
 from app.models import (
     Assessment,
@@ -24,20 +26,18 @@ from app.models import (
     AuthorizationAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
+    CryptoAnalysisRequest,
     DependencyAnalysisRequest,
     EmailDnsAnalysisRequest,
+    HeadersAnalysisRequest,
     MobileAnalysisRequest,
     OpenApiAnalysisRequest,
     OperationsAnalysisRequest,
     PrivacyAnalysisRequest,
     RateLimitAnalysisRequest,
+    SecretsAnalysisRequest,
     SourceAnalysisRequest,
     SsrfAnalysisRequest,
-    SecretsAnalysisRequest,
-    CryptoAnalysisRequest,
-    HeadersAnalysisRequest,
-    SecretsAnalysisRequest,
-    CryptoAnalysisRequest,
 )
 from app.openapi_checks import analyze_openapi_spec
 from app.operations_checks import analyze_operations_config
@@ -45,12 +45,8 @@ from app.privacy_checks import analyze_privacy_content
 from app.rate_limit_checks import analyze_rate_limit_config
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
+from app.secrets_checks import analyze_secrets_config
 from app.ssrf_checks import analyze_ssrf_config
-from app.secrets_checks import analyze_secrets_config
-from app.crypto_checks import analyze_crypto_config
-from app.headers_checks import analyze_headers_config
-from app.secrets_checks import analyze_secrets_config
-from app.crypto_checks import analyze_crypto_config
 
 app = FastAPI(
     title="SecurityCheck API",
