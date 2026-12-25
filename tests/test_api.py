@@ -62,7 +62,7 @@ def test_privacy_analysis_endpoint_redacts_detected_values():
 
 def test_operations_analysis_endpoint_returns_static_results():
     response = client.post("/api/v1/operations-analysis", json={
-        "content": "audit_logging=false\\nsecurity_alerts_enabled=false\\n",
+        "content": """audit_logging=false\nsecurity_alerts_enabled=false\n""",
     })
     assert response.status_code == 200
     payload = response.json()
