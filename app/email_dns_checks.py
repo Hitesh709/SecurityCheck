@@ -56,7 +56,7 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
         ),
         _result(
             "EMAIL-104",
-            CheckStatus.FAIL if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else CheckStatus.PASS,
+            CheckStatus.FAIL if spf and re.search(r"""(?i)(?:^|[\s"'])[+?]all(?:[\s"';]|$)""", " ".join(spf)) else CheckStatus.PASS,
             Severity.HIGH,
             "SPF uses a permissive +all or ?all mechanism." if spf and re.search(r"(?i)(?:^|\s)[+?]all(?:\s|$)", " ".join(spf)) else "No permissive SPF +all or ?all mechanism detected.",
             CheckStatus.FAIL if spf and re.search(r"""(?i)(?:^|[\s"'])[+?]all(?:[\s"';]|$)""", " ".join(spf)) else CheckStatus.PASS,
@@ -70,7 +70,7 @@ def analyze_email_dns(domain: str, dns_records: str, email_headers: str = "") ->
         ),
         _result(
             "EMAIL-106",
-            CheckStatus.FAIL if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else CheckStatus.PASS,
+            CheckStatus.FAIL if dmarc and re.search(r"""(?i)(?:^|[;\s"'])p\s*=\s*none(?:[;\s"']|$)""", " ".join(dmarc)) else CheckStatus.PASS,
             Severity.MEDIUM,
             "DMARC policy is p=none (monitoring only)." if dmarc and re.search(r"(?i)(?:^|[;\s])p\s*=\s*none(?:[;\s]|$)", " ".join(dmarc)) else "No p=none DMARC policy detected.",
             CheckStatus.FAIL if dmarc and re.search(r"""(?i)(?:^|[;\s"'])p\s*=\s*none(?:[;\s"']|$)""", " ".join(dmarc)) else CheckStatus.PASS,
