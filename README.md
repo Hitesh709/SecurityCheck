@@ -211,3 +211,10 @@ This is an early development build, not a penetration-testing suite, certificati
 `POST /api/v1/rate-limit-analysis` accepts source/config text up to 200,000 characters and runs eight bounded static heuristics (RATE-141–RATE-148) for rate limiting, authentication throttling, request/upload bounds, concurrency/timeouts, pagination/batch caps, untrusted-input parsing, retry amplification, and forwarded-IP trust.
 
 This endpoint does not generate traffic, load-test or attack live endpoints, contact infrastructure, or change settings. It is a line-pattern heuristic that may miss alternate syntax or flag safe code. Findings need manual review; a clean result is not proof of resilience. Production controls should be enforced at app, gateway/CDN, and infrastructure layers and validated with authorized testing.
+
+
+## Phase 21 — SSRF and server-side URL-fetch configuration analysis
+
+`POST /api/v1/ssrf-analysis` accepts supplied source/configuration text up to 200,000 characters and runs eight bounded static heuristics (SSRF-149–SSRF-156) for user-controlled fetches, weak URL validation, private destination blocking, redirects, DNS rebinding, unsafe schemes, response resource bounds, and proxy/metadata endpoint exposure.
+
+This endpoint never fetches URLs, resolves DNS, or contacts services. It is a line-pattern heuristic that can miss alternate implementations or flag safe code; review findings in context. A clean result does not prove SSRF safety. Production fetchers need strict scheme/host allowlists, validated and pinned DNS/IP destinations, redirect-hop checks, egress filtering, timeouts, and response-size caps.
