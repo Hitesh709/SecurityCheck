@@ -18,7 +18,7 @@ _RULES = [
         "Sensitive value referenced in a log statement",
         Severity.HIGH,
         re.compile(
-            r"(?im)^.*(?:logger|logging|log|print)\s*\([^\n]*(?:password|passwd|secret|token|authorization|api[_-]?key|aadhaar|pan)"
+            r"(?im)^.*(?:logger(?:\.\w+)*|logging(?:\.\w+)*|log|print)\s*\([^\n]*(?:password|passwd|secret|token|authorization|api[_-]?key|aadhaar|pan)"
         ),
     ),
     (
@@ -26,7 +26,7 @@ _RULES = [
         "Full request headers written to logs",
         Severity.HIGH,
         re.compile(
-            r"(?im)^.*(?:logger|logging|log|print)\s*\([^\n]*(?:request\.headers|headers\.items\(|dict\(headers\))"
+            r"(?im)^.*(?:logger(?:\.\w+)*|logging(?:\.\w+)*|log|print)\s*\([^\n]*(?:request\.headers|headers\.items\(|dict\(headers\))"
         ),
     ),
     (
