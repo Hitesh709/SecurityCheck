@@ -232,3 +232,16 @@ This endpoint never fetches URLs, resolves DNS, or contacts services. It is a li
 
 `POST /api/v1/headers-analysis` accepts supplied header/config text and runs HDR-173–HDR-180 heuristics for CSP, HSTS, frame protection, MIME sniffing, referrer and permissions policies, sensitive caching, and mixed content. It does not contact a site or verify actual response headers. Context-specific policies can produce false positives.
 
+
+ 
+## Phase 22 — Secrets and credential lifecycle static analysis
+
+`POST /api/v1/secrets-analysis` accepts redacted source/config text and runs SECR-157–SECR-164 heuristics for hard-coded secrets, secret logging, weak generation, plaintext handling, URL/CLI credential leakage, rotation, untrusted CI events, and environment/config exposure. It does not validate or store credentials. Pattern matches can be false positives; never submit real production secrets.
+
+## Phase 23 — Cryptography and TLS configuration static analysis
+
+`POST /api/v1/crypto-analysis` runs CRYPTO-165–CRYPTO-172 heuristics for weak hashes/ciphers, disabled TLS verification, obsolete protocols, short keys, predictable randomness, repeated IV/nonce indicators, and unauthenticated encryption. It does not perform cryptographic operations or prove implementation safety; use expert review and current standards.
+
+## Phase 24 — HTTP security headers and browser policy analysis
+
+`POST /api/v1/headers-analysis` accepts supplied header/config text and runs HDR-173–HDR-180 heuristics for CSP, HSTS, frame protection, MIME sniffing, referrer and permissions policies, sensitive caching, and mixed content. It does not contact a site or verify actual response headers. Context-specific policies can produce false positives.
