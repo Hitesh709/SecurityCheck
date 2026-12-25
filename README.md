@@ -245,3 +245,8 @@ This endpoint never fetches URLs, resolves DNS, or contacts services. It is a li
 ## Phase 24 — HTTP security headers and browser policy analysis
 
 `POST /api/v1/headers-analysis` accepts supplied header/config text and runs HDR-173–HDR-180 heuristics for CSP, HSTS, frame protection, MIME sniffing, referrer and permissions policies, sensitive caching, and mixed content. It does not contact a site or verify actual response headers. Context-specific policies can produce false positives.
+
+ 
+## Phase 25 — Input validation and injection risk static analysis
+
+`POST /api/v1/input-validation-analysis` accepts source/config text up to 200,000 characters and runs INPUT-181–INPUT-188 heuristics for SQL construction, shell execution, unsafe HTML sinks, path traversal, unsafe deserialization, disabled validation, regex backtracking risk, and client-trusted upload metadata. It does not execute code or send attack payloads. These line-pattern checks can miss dataflow and framework-specific patterns; findings require manual review and a clean result is not proof of safety.
