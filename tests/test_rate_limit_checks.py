@@ -1,7 +1,7 @@
-from app.rate_limit_checks import analyze_rate_limit_config
 import pytest
 
 from app.models import CheckStatus
+from app.rate_limit_checks import analyze_rate_limit_config
 
 def test_flags_unthrottled_auth_and_unbounded_limits():
     source = "rate_limit = disabled\nlogin_endpoint = /login\nmax_upload = unlimited\npage_size = request.query\n"
