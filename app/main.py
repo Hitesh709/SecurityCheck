@@ -8,6 +8,7 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.auth_checks import analyze_auth_config
 from app.authorization_checks import analyze_authorization_config
+from app.rate_limit_checks import analyze_rate_limit_config
 from app.catalogue import catalogue_summary, get_catalogue
 from app.ci_cd_checks import analyze_ci_cd_workflow
 from app.cloud_checks import analyze_cloud_config
@@ -22,6 +23,7 @@ from app.models import (
     AssetCreate,
     AuthAnalysisRequest,
     AuthorizationAnalysisRequest,
+    RateLimitAnalysisRequest,
     CiCdAnalysisRequest,
     CloudAnalysisRequest,
     DependencyAnalysisRequest,
@@ -268,6 +270,22 @@ async def authorization_analysis(payload: AuthorizationAnalysisRequest):
         "executed": False,
         "results": [result.model_dump() for result in results],
         "notice": "Static authorization/RBAC/IDOR heuristics only; no login, object access, role changes, or live requests are performed. Findings do not prove exploitability or correctness.",
+    }
+
+
+
+@app.post("/api/v1/rate-limit-analysis")
+async def rate_limit_analysis(payload: RateLimitAnalysisRequest):
+    """Review supplied source/config for abuse controls using bounded static heuristics."""
+    try:
+        results = analyze_rate_limit_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {
+        "mode": "rate_limit_static",
+        "executed": False,
+        "results": [result.model_dump() for result in results],
+        "notice": "Static rate-limit/resource-abuse heuristics only. No traffic is generated, endpoints are not attacked, and no infrastructure is contacted or changed. Findings are not proof of exploitability or resilience.",
     }
 
 @app.post("/api/v1/assets", response_model=Asset, status_code=201)
