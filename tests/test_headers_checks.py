@@ -15,4 +15,4 @@ def test_flags_unsafe_headers_and_mixed_content():
 def test_safe_sample_and_bounds():
     assert len(analyze_headers_config("Content-Security-Policy: default-src 'self'\nStrict-Transport-Security: max-age=31536000")) == 8
     with pytest.raises(ValueError): analyze_headers_config("")
-    with pytest.raises(ValueError): analyze_headers_config("x" * 200001)
+    with pytest.raises(ValueError): analyze_headers_config(("x" * 200001))
