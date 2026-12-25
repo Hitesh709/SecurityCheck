@@ -1,6 +1,7 @@
+import pytest
+
 from app.authorization_checks import analyze_authorization_config
 from app.models import CheckStatus
-import pytest
 
 def test_detects_client_role_and_unscoped_object_reference():
     source = "role = request.json.get('role')\nuser = User.objects.get(id=request.args['user_id'])\n"
