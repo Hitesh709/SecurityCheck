@@ -149,6 +149,14 @@ _ROWS = [
     ("RATE-146", "Resource-intensive parser or regex may risk exhaustion", "resource_exhaustion", "high", "Review safe parsers, bounded input, and execution budgets for untrusted input."),
     ("RATE-147", "Retry behavior may amplify load", "resource_exhaustion", "medium", "Review retry caps, exponential backoff, jitter, retry budgets, and circuit breakers."),
     ("RATE-148", "Rate limiting may trust spoofable client IP headers", "api_abuse", "high", "Trust forwarded client IP headers only behind explicitly configured trusted proxies."),
+    ("SSRF-149", "User-controlled URL passed to server-side fetch", "ssrf", "critical", "Review server-side fetches that accept user-controlled destinations."),
+    ("SSRF-150", "URL validation may rely on string-prefix checks", "ssrf", "high", "Use structural URL parsing and strict hostname/address validation."),
+    ("SSRF-151", "Private or loopback destination may not be blocked", "ssrf", "critical", "Block internal, loopback, link-local, reserved, and metadata addresses."),
+    ("SSRF-152", "Redirects may bypass destination validation", "ssrf", "high", "Disable redirects or validate every hop."),
+    ("SSRF-153", "DNS resolution may allow rebinding", "ssrf", "critical", "Pin validated DNS results to the actual connection and recheck all addresses."),
+    ("SSRF-154", "Non-HTTP URL schemes may be accepted", "ssrf", "high", "Allow only explicitly required URL schemes."),
+    ("SSRF-155", "Unbounded server-side response may exhaust resources", "ssrf", "high", "Apply strict timeout and response-byte limits."),
+    ("SSRF-156", "Proxy or metadata endpoint access may be user-selectable", "ssrf", "high", "Keep proxy configuration server-controlled and block cloud metadata endpoints."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -166,6 +174,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
                 else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
+                else "ssrf_static" if check_id.startswith("SSRF-") and int(check_id.split("-")[1]) >= 149
                 else "rate_limit_static" if check_id.startswith("RATE-") and int(check_id.split("-")[1]) >= 141
                 else "authorization_static" if check_id.startswith("AUTHZ-") and int(check_id.split("-")[1]) >= 133
                 else "openapi_static" if check_id.startswith("API-") and int(check_id.split("-")[1]) >= 117
