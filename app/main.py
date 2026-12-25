@@ -16,6 +16,7 @@ from app.crypto_checks import analyze_crypto_config
 from app.dependency_checks import analyze_manifest
 from app.email_dns_checks import analyze_email_dns
 from app.headers_checks import analyze_headers_config
+from app.input_validation_checks import analyze_input_validation_config
 from app.mobile_checks import analyze_mobile_config
 from app.models import (
     Assessment,
@@ -30,6 +31,7 @@ from app.models import (
     DependencyAnalysisRequest,
     EmailDnsAnalysisRequest,
     HeadersAnalysisRequest,
+    InputValidationAnalysisRequest,
     MobileAnalysisRequest,
     OpenApiAnalysisRequest,
     OperationsAnalysisRequest,
@@ -449,3 +451,11 @@ async def headers_analysis(payload: HeadersAnalysisRequest):
     except ValueError as exc:
         raise HTTPException(400, str(exc)) from exc
     return {"mode":"headers_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static header and browser-policy text heuristics only; no website is contacted and actual response behavior is not verified."}
+
+@app.post("/api/v1/input-validation-analysis")
+async def input_validation_analysis(payload: InputValidationAnalysisRequest):
+    try:
+        results = analyze_input_validation_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"mode":"input_validation_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static input-validation and injection heuristics only; no payloads are sent to live systems, no code is executed, and no services are contacted."}
