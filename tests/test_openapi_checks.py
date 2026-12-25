@@ -13,13 +13,13 @@ def test_openapi_detects_eight_security_issues():
     spec = {
         "openapi": "3.0.3",
         "servers": [{"url": "http://api.example.test"}],
-        "security": [{"missingScheme": []}],
+        
         "components": {"securitySchemes": {
             "basicAuth": {"type": "http", "scheme": "basic"},
             "queryKey": {"type": "apiKey", "in": "query", "name": "key"},
         }},
         "paths": {
-            "/admin/users": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
+            "/admin/users": {"get": {"security": [{"missingScheme": []}], "responses": {"200": {"description": "ok"}}}},
             "/public/status": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
         },
     }
