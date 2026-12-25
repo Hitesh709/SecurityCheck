@@ -33,6 +33,9 @@ from app.models import (
     RateLimitAnalysisRequest,
     SourceAnalysisRequest,
     SsrfAnalysisRequest,
+    SecretsAnalysisRequest,
+    CryptoAnalysisRequest,
+    HeadersAnalysisRequest,
 )
 from app.openapi_checks import analyze_openapi_spec
 from app.operations_checks import analyze_operations_config
@@ -41,6 +44,9 @@ from app.rate_limit_checks import analyze_rate_limit_config
 from app.scanner import run_passive_checks, validate_public_target
 from app.scoring import calculate_score
 from app.ssrf_checks import analyze_ssrf_config
+from app.secrets_checks import analyze_secrets_config
+from app.crypto_checks import analyze_crypto_config
+from app.headers_checks import analyze_headers_config
 
 app = FastAPI(
     title="SecurityCheck API",
@@ -395,3 +401,27 @@ async def ssrf_analysis(payload: SsrfAnalysisRequest):
         "results": [result.model_dump() for result in results],
         "notice": "Passive SSRF source/config heuristics only; no URLs are fetched, DNS is not queried, and no services or settings are changed.",
     }
+
+@app.post("/api/v1/secrets-analysis")
+async def secrets_analysis(payload: SecretsAnalysisRequest):
+    try:
+        results = analyze_secrets_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"mode":"secrets_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static secret-handling heuristics only; no secrets are validated, stored, transmitted, or changed. Use redacted samples."}
+
+@app.post("/api/v1/crypto-analysis")
+async def crypto_analysis(payload: CryptoAnalysisRequest):
+    try:
+        results = analyze_crypto_config(payload.filename, payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"mode":"crypto_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static cryptography configuration heuristics only; no cryptographic operations, credentials, or remote systems are tested."}
+
+@app.post("/api/v1/headers-analysis")
+async def headers_analysis(payload: HeadersAnalysisRequest):
+    try:
+        results = analyze_headers_config(payload.content)
+    except ValueError as exc:
+        raise HTTPException(400, str(exc)) from exc
+    return {"mode":"headers_static","executed":False,"results":[r.model_dump() for r in results],"notice":"Static header and browser-policy text heuristics only; no website is contacted and actual response behavior is not verified."}
