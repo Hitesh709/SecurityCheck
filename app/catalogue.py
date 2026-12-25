@@ -133,6 +133,14 @@ _ROWS = [
     ("AUTH-130", "Session cookie security flags appear disabled", "authentication", "high", "Flag disabled Secure, HttpOnly, or SameSite session-cookie settings."),
     ("AUTH-131", "Session identifier regeneration appears disabled", "authentication", "high", "Flag explicit disabled session-rotation or fixation-protection settings."),
     ("AUTH-132", "Session lifetime or idle timeout appears disabled", "authentication", "medium", "Flag explicitly disabled or zero session lifetime/idle timeout settings."),
+    ("AUTHZ-133", "Privileged route may lack authorization guard", "authorization", "high", "Flag privileged or sensitive handler lines without visible server-side authorization markers."),
+    ("AUTHZ-134", "Object lookup may be unscoped to authenticated owner", "authorization", "high", "Flag object retrieval patterns without visible owner, tenant, or principal scoping."),
+    ("AUTHZ-135", "Request-controlled object identifier used directly", "authorization", "high", "Flag request parameters used as object/resource identifiers for access review."),
+    ("AUTHZ-136", "Role or privilege assigned from request input", "authorization", "critical", "Flag role/admin/permission assignment sourced directly from request-controlled fields."),
+    ("AUTHZ-137", "Sensitive operation may precede authorization", "authorization", "high", "Flag mutation/return patterns without a nearby visible authorization marker."),
+    ("AUTHZ-138", "Wildcard or permissive role policy detected", "authorization", "high", "Flag allow-all or wildcard role/permission policy patterns."),
+    ("AUTHZ-139", "Tenant boundary may be disabled or omitted", "authorization", "critical", "Flag explicit disabled tenant/org scoping configuration."),
+    ("AUTHZ-140", "Sensitive handler has no visible access-control marker", "authorization", "medium", "Flag sensitive endpoint patterns without visible access-control markers for manual review."),
 ]
 
 def get_catalogue() -> list[CheckDefinition]:
@@ -150,6 +158,7 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
                 else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
+                else "authorization_static" if check_id.startswith("AUTHZ-") and int(check_id.split("-")[1]) >= 133
                 else "openapi_static" if check_id.startswith("API-") and int(check_id.split("-")[1]) >= 117
                 else "passive"
             ),
