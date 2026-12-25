@@ -111,11 +111,6 @@ class SecretsAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=200_000)
 
 
-class SecretsAnalysisRequest(BaseModel):
-    filename: str = Field(min_length=1, max_length=240)
-    content: str = Field(min_length=1, max_length=200_000)
-
-
 class CryptoAnalysisRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=240)
     content: str = Field(min_length=1, max_length=200_000)
@@ -127,15 +122,6 @@ class HeadersAnalysisRequest(BaseModel):
 
 class SsrfAnalysisRequest(BaseModel):
     filename: str = Field(min_length=1, max_length=240)
-    content: str = Field(min_length=1, max_length=200_000)
-
-
-class CryptoAnalysisRequest(BaseModel):
-    filename: str = Field(min_length=1, max_length=240)
-    content: str = Field(min_length=1, max_length=200_000)
-
-
-class HeadersAnalysisRequest(BaseModel):
     content: str = Field(min_length=1, max_length=200_000)
 
 
