@@ -20,6 +20,7 @@ def test_openapi_detects_eight_security_issues():
         }},
         "paths": {
             "/admin/users": {"get": {"security": [{"missingScheme": []}], "responses": {"200": {"description": "ok"}}}},
+            "/admin/audit": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
             "/public/status": {"get": {"security": [], "responses": {"200": {"description": "ok"}}}},
         },
     }
