@@ -159,6 +159,32 @@ _ROWS = [
     ("SSRF-156", "Proxy or metadata endpoint access may be user-selectable", "ssrf", "high", "Keep proxy configuration server-controlled and block cloud metadata endpoints."),
 ]
 
+    ("SECR-157", "Possible hard-coded credential or API secret", "secrets", "critical", "Remove and rotate exposed credentials; use managed secret storage."),
+    ("SECR-158", "Secret may be exposed in logs or error output", "secrets", "high", "Redact credentials from logs and exceptions."),
+    ("SECR-159", "Weak or predictable secret generation", "secrets", "high", "Use cryptographically secure random generation."),
+    ("SECR-160", "Secret may be stored or transmitted in plaintext", "secrets", "critical", "Use encrypted storage and TLS."),
+    ("SECR-161", "Credential may be included in URL or command arguments", "secrets", "high", "Avoid credentials in URLs and process arguments."),
+    ("SECR-162", "Secret rotation or revocation control not evident", "secrets", "medium", "Implement rotation, revocation, expiry, and incident procedures."),
+    ("SECR-163", "CI workflow may expose secrets to untrusted pull requests", "secrets", "critical", "Restrict privileged secrets from untrusted PR execution."),
+    ("SECR-164", "Environment/config secret exposure pattern", "secrets", "high", "Keep secret-bearing config out of public artifacts and responses."),
+    ("CRYPTO-165", "Obsolete or weak cryptographic hash", "cryptography", "high", "Use modern algorithms and dedicated password hashing."),
+    ("CRYPTO-166", "Weak or obsolete cipher algorithm", "cryptography", "critical", "Use authenticated encryption such as AES-GCM or ChaCha20-Poly1305."),
+    ("CRYPTO-167", "TLS certificate verification may be disabled", "cryptography", "critical", "Keep certificate and hostname verification enabled."),
+    ("CRYPTO-168", "Obsolete TLS protocol version may be enabled", "cryptography", "high", "Disable obsolete SSL/TLS versions."),
+    ("CRYPTO-169", "Cryptographic key length may be too short", "cryptography", "high", "Use approved key sizes and modern curves."),
+    ("CRYPTO-170", "Cryptographic randomness may be predictable", "cryptography", "critical", "Use cryptographic random generators."),
+    ("CRYPTO-171", "Static or repeated nonce/IV pattern", "cryptography", "critical", "Ensure unique nonce/IV values per algorithm requirements."),
+    ("CRYPTO-172", "Unsafe cryptographic mode or unauthenticated encryption", "cryptography", "high", "Prefer authenticated encryption and verify tags."),
+    ("HDR-173", "Content-Security-Policy may be absent or unsafe", "browser_headers", "high", "Define restrictive CSP and avoid unsafe directives."),
+    ("HDR-174", "HSTS may be missing or too weak", "browser_headers", "high", "Enable HSTS with a suitable max-age."),
+    ("HDR-175", "Clickjacking frame policy may be missing", "browser_headers", "medium", "Use CSP frame-ancestors and/or X-Frame-Options."),
+    ("HDR-176", "MIME sniffing protection may be missing", "browser_headers", "medium", "Set X-Content-Type-Options: nosniff."),
+    ("HDR-177", "Referrer policy may leak URL information", "browser_headers", "medium", "Set deliberate Referrer-Policy."),
+    ("HDR-178", "Permissions policy may leave browser features broadly enabled", "browser_headers", "medium", "Restrict sensitive browser capabilities."),
+    ("HDR-179", "Sensitive response may be publicly cacheable", "browser_headers", "high", "Use private/no-store for authenticated or sensitive responses."),
+    ("HDR-180", "Mixed-content or insecure resource URL indicator", "browser_headers", "high", "Serve resources over HTTPS."),
+
+
 def get_catalogue() -> list[CheckDefinition]:
     return [
         CheckDefinition(
@@ -174,6 +200,9 @@ def get_catalogue() -> list[CheckDefinition]:
                 else "email_dns_static" if check_id.startswith("EMAIL-")
                 else "ci_cd_static" if check_id.startswith("CICD-")
                 else "auth_static" if check_id.startswith("AUTH-") and int(check_id.split("-")[1]) >= 125
+                else "headers_static" if check_id.startswith("HDR-") and int(check_id.split("-")[1]) >= 173
+                else "crypto_static" if check_id.startswith("CRYPTO-") and int(check_id.split("-")[1]) >= 165
+                else "secrets_static" if check_id.startswith("SECR-") and int(check_id.split("-")[1]) >= 157
                 else "ssrf_static" if check_id.startswith("SSRF-") and int(check_id.split("-")[1]) >= 149
                 else "rate_limit_static" if check_id.startswith("RATE-") and int(check_id.split("-")[1]) >= 141
                 else "authorization_static" if check_id.startswith("AUTHZ-") and int(check_id.split("-")[1]) >= 133
