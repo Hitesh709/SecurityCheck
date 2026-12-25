@@ -22,4 +22,4 @@ def test_detects_unsafe_deserialization_and_file_metadata():
 def test_safe_sample_and_bounds():
     assert len(analyze_input_validation_config("app.py", "cursor.execute('SELECT * FROM users WHERE id = ?', [user_id])")) == 8
     with pytest.raises(ValueError): analyze_input_validation_config("image.png", "x")
-    with pytest.raises(ValueError): analyze_input_validation_config("app.py", "x" * 200001)
+    with pytest.raises(ValueError): analyze_input_validation_config("app.py", ("x" * 200001))
